@@ -43,7 +43,7 @@ No secrets or environment variables are needed. The version in the footer comes 
 | Day-ahead prices NO1–NO5 | hvakosterstrommen.no | browser, hourly |
 | Day-ahead prices DK1, DK2, DE-LU | Bundesnetzagentur, SMARD.de (CC BY 4.0), filters 252, 253, 4169 | browser, 15-minute |
 | Exchange rates | ECB reference rates via frankfurter.dev | browser |
-| Outages | Nord Pool REMIT UMM (`ummapi.nordpoolgroup.com/messages`) | `src/worker.ts`, cached 10 min |
+| Outages | Nord Pool REMIT UMM (`ummapi.nordpoolgroup.com/messages`) | `src/worker.ts`, kept 10 min |
 | Reservoirs NO1–NO5 | NVE magasinstatistikk (`biapi.nve.no`) | browser, weekly |
 | Weather | Open-Meteo, one place per zone | browser |
 | Taxes, levies, VAT | `src/data/tariffs.ts`, each with source and date | bundled |
@@ -98,7 +98,7 @@ both are fields the visitor can overwrite, stored in their browser.
   redistributing UMM data should be read before the page is promoted widely.
 - The Swedish zone borders in the map source were redrawn by hand and are approximate.
   Bornholm is missing.
-- The worker asks UMM once per zone per ten minutes at most.
+- The worker keeps each answer in memory for ten minutes, so UMM is asked about once per zone in that time.
 
 ## Code map
 
