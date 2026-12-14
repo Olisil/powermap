@@ -150,7 +150,7 @@ export function Outlook({ zone, lang, currency, todayAvg, tomorrowAvg, reservoir
           </>
         )
       ) : (
-        <p className="muted">{tr(lang, zone.country === "SE" ? "resSe" : "resNone")}</p>
+        <p className="muted">{tr(lang, zone.country === "SE" ? "resSe" : zone.country === "FI" ? "resFi" : "resNone")}</p>
       )}
 
       <h3>{tr(lang, "weather")}</h3>

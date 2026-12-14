@@ -14,40 +14,44 @@ interface Props {
 const TEXT = {
   sv: {
     prices: "Spotpriser",
-    pricesBody: "Day-ahead-priser från den gemensamma europeiska auktionen (SDAC), som avgörs i EUR/MWh dagen före leverans. Sverige i 15-minutersupplösning från Elpriset just nu.se, Norge per timme från Hva koster strømmen.no, Danmark och Tyskland–Luxemburg i 15-minutersupplösning från Bundesnetzagentur | SMARD.de (CC BY 4.0). Priserna hämtas direkt i din webbläsare och visas oförändrade.",
+    pricesBody: "Day-ahead-priser från den gemensamma europeiska auktionen (SDAC), som avgörs i EUR/MWh dagen före leverans. Sverige i 15-minutersupplösning från Elpriset just nu.se, Norge per timme från Hva koster strømmen.no, Danmark, Tyskland–Luxemburg och Polen i 15-minutersupplösning från Bundesnetzagentur | SMARD.de (CC BY 4.0), Finland i 15-minutersupplösning från Elering via appens egen datatjänst. Priserna visas oförändrade.",
     fx: "Valuta",
     fxBody: "Svenska och norska priser visas i den lokala valuta som källan själv publicerar. All annan omräkning görs med ECB:s referenskurser via Frankfurter.",
     parts: "Skatter och avgifter",
     partsBody: "Lagstadgade delar (energiskatt, elavgift, Umlagen, systemtariffer, moms) är inlagda med datum och källa och visas under ”Vad ingår”. Elnätsavgift och elhandelspåslag är lokala respektive avtalsberoende: standardvärdet är ett publicerat genomsnitt eller exempel som du kan ersätta med ditt eget. Fasta månadsavgifter ingår bara där källan redan slagit ut dem per kWh.",
     outages: "Driftstopp",
-    outagesBody: "Nord Pool REMIT UMM, den kanal där producenter enligt EU-förordningen REMIT måste offentliggöra otillgänglig kapacitet. Aktiva meddelanden upp till tre år framåt. Samma händelse som både producenten och stamnätsoperatörerna publicerat räknas en gång. Tyskland–Luxemburg ingår inte.",
+    outagesBody: "Nord Pool REMIT UMM, den kanal där producenter enligt EU-förordningen REMIT måste offentliggöra otillgänglig kapacitet. Aktiva meddelanden upp till tre år framåt. Samma händelse som både producenten och stamnätsoperatörerna publicerat räknas en gång. Tyskland–Luxemburg och Polen ingår inte.",
+    flows: "Förbindelser",
+    flowsBody: "Fysiskt kraftflöde på de största utlandsförbindelserna. Nordiska förbindelser från Statnetts driftsdata, uppdaterat varannan minut. Tyskland–Polen från Energy-Charts (Fraunhofer ISE, data från ENTSO-E), som ligger ett par timmar efter. Linjerna är schematiskt dragna mellan anslutningspunkterna. Flödet visas alltid för nuläget, oavsett vald tid.",
     water: "Vattenmagasin",
     waterBody: "NVE:s magasinstatistikk per norskt elområde, veckovis, med lägsta, median och högsta för samma vecka under NVE:s referensperiod.",
     weather: "Väder",
-    weatherBody: "Open-Meteo, 16 dygn, en representativ ort per elområde. Det är en väderprognos, inte en prisprognos.",
+    weatherBody: "Open-Meteo, 16 dygn, en representativ ort per elområde. Kartans vind- och sollager visar prognosen per timme i ett rutnät av punkter: vind på 100 m höjd och global solinstrålning. Det är väderprognoser, inte prisprognoser eller uppmätt produktion.",
     map: "Karta",
     mapBody: "Elområdesgränser från entsoe-py (MIT), förenklade. De svenska gränserna är omritade för hand i källan och är ungefärliga. Bornholm saknas i underlaget.",
     limits: "Det här visas inte",
-    limitsBody: "Appen gör ingen egen prisprognos. Terminspriser (Nasdaq/EEX), tyska anläggningsstopp och svenska magasinsnivåer per elområde kräver avtal eller API-nyckel och är inte inkopplade.",
+    limitsBody: "Appen gör ingen egen prisprognos. Terminspriser (Nasdaq/EEX), tyska och polska anläggningsstopp samt svenska och finska magasinsnivåer kräver avtal eller API-nyckel och är inte inkopplade. Förbindelser till länder utanför kartan (Nederländerna, Storbritannien, Baltikum med flera) visas inte.",
     rate: "kurs",
   },
   en: {
     prices: "Spot prices",
-    pricesBody: "Day-ahead prices from the single European auction (SDAC), settled in EUR/MWh the day before delivery. Sweden at 15-minute resolution from Elpriset just nu.se, Norway hourly from Hva koster strømmen.no, Denmark and Germany–Luxembourg at 15-minute resolution from Bundesnetzagentur | SMARD.de (CC BY 4.0). Prices are fetched straight into your browser and shown unchanged.",
+    pricesBody: "Day-ahead prices from the single European auction (SDAC), settled in EUR/MWh the day before delivery. Sweden at 15-minute resolution from Elpriset just nu.se, Norway hourly from Hva koster strømmen.no, Denmark, Germany–Luxembourg and Poland at 15-minute resolution from Bundesnetzagentur | SMARD.de (CC BY 4.0), Finland at 15-minute resolution from Elering through the app's own data route. Prices are shown unchanged.",
     fx: "Currency",
     fxBody: "Swedish and Norwegian prices are shown in the local currency the source itself publishes. Every other conversion uses ECB reference rates through Frankfurter.",
     parts: "Taxes and fees",
     partsBody: "Statutory items (energy tax, elavgift, Umlagen, system tariffs, VAT) are entered with date and source and listed under “What's included”. Grid fees and supplier mark-ups are local or contractual: the default is a published average or example that you can replace with your own. Fixed monthly fees are included only where the source already spread them per kWh.",
     outages: "Outages",
-    outagesBody: "Nord Pool REMIT UMM, the channel where producers must disclose unavailable capacity under the EU's REMIT regulation. Active messages up to three years ahead. An event published by both the producer and the grid operators is counted once. Germany–Luxembourg is not covered.",
+    outagesBody: "Nord Pool REMIT UMM, the channel where producers must disclose unavailable capacity under the EU's REMIT regulation. Active messages up to three years ahead. An event published by both the producer and the grid operators is counted once. Germany–Luxembourg and Poland are not covered.",
+    flows: "Interconnectors",
+    flowsBody: "Physical power flow on the main cross-border links. Nordic links from Statnett's operational data, refreshed every two minutes. Germany–Poland from Energy-Charts (Fraunhofer ISE, ENTSO-E data), which runs a couple of hours behind. The lines are drawn schematically between the landing points. The flow always shows the present, whatever time is selected.",
     water: "Hydro reservoirs",
     waterBody: "NVE reservoir statistics per Norwegian price area, weekly, with the minimum, median and maximum for the same week over NVE's reference period.",
     weather: "Weather",
-    weatherBody: "Open-Meteo, 16 days, one representative place per zone. It is a weather forecast, not a price forecast.",
+    weatherBody: "Open-Meteo, 16 days, one representative place per zone. The map's wind and sun layers show the hourly forecast on a grid of points: wind at 100 m and global solar irradiance. These are weather forecasts, not price forecasts or measured generation.",
     map: "Map",
     mapBody: "Bidding-zone borders from entsoe-py (MIT), simplified. The Swedish borders were redrawn by hand in the source and are approximate. Bornholm is missing from the source.",
     limits: "Not shown",
-    limitsBody: "The app makes no price forecast of its own. Futures prices (Nasdaq/EEX), German outages and Swedish reservoir levels per zone need an agreement or an API key and are not connected.",
+    limitsBody: "The app makes no price forecast of its own. Futures prices (Nasdaq/EEX), German and Polish outages and Swedish and Finnish reservoir levels need an agreement or an API key and are not connected. Links to countries outside the map (the Netherlands, Great Britain, the Baltics and others) are not shown.",
     rate: "rate",
   },
 };
@@ -63,7 +67,7 @@ export function Sources({ lang, prices, fx, onClose }: Props) {
           <button type="button" className="btn btn-small" onClick={onClose}>{tr(lang, "close")}</button>
         </div>
         <h3>{s.prices}</h3>
-        <p>{s.pricesBody} {link("https://www.elprisetjustnu.se/", "elprisetjustnu.se")} · {link("https://www.hvakosterstrommen.no/", "hvakosterstrommen.no")} · {link("https://www.smard.de/", "smard.de")}</p>
+        <p>{s.pricesBody} {link("https://www.elprisetjustnu.se/", "elprisetjustnu.se")} · {link("https://www.hvakosterstrommen.no/", "hvakosterstrommen.no")} · {link("https://www.smard.de/", "smard.de")} · {link("https://dashboard.elering.ee/", "elering.ee")}</p>
         <table className="lines">
           <thead><tr><th>{tr(lang, "zone")}</th><th>{tr(lang, "source")}</th><th className="num">{tr(lang, "updated")}</th></tr></thead>
           <tbody>
@@ -81,10 +85,11 @@ export function Sources({ lang, prices, fx, onClose }: Props) {
         </table>
         <h3>{s.fx}</h3>
         <p>{s.fxBody} {link("https://frankfurter.dev/", "frankfurter.dev")}{fx.date ? ` · ${fx.date}: ` : ": "}
-          {(["SEK", "NOK", "DKK"] as const).filter((c) => fx.rates[c]).map((c) => `1 EUR = ${fx.rates[c].toFixed(4)} ${c}${fx.origin[c] === "ecb" ? "" : fx.origin[c] === "source" ? ` (${s.rate}: ${lang === "sv" ? "priskällan" : "price source"})` : ` (ERM II)`}`).join(" · ")}
+          {(["SEK", "NOK", "DKK", "PLN"] as const).filter((c) => fx.rates[c]).map((c) => `1 EUR = ${fx.rates[c].toFixed(4)} ${c}${fx.origin[c] === "ecb" ? "" : fx.origin[c] === "source" ? ` (${s.rate}: ${lang === "sv" ? "priskällan" : "price source"})` : ` (ERM II)`}`).join(" · ")}
         </p>
         <h3>{s.parts}</h3><p>{s.partsBody}</p>
         <h3>{s.outages}</h3><p>{s.outagesBody} {link("https://umm.nordpoolgroup.com/", "umm.nordpoolgroup.com")}</p>
+        <h3>{s.flows}</h3><p>{s.flowsBody} {link("https://www.statnett.no/", "statnett.no")} · {link("https://www.energy-charts.info/", "energy-charts.info")}</p>
         <h3>{s.water}</h3><p>{s.waterBody} {link("https://www.nve.no/energi/analyser-og-statistikk/om-magasinstatistikken/", "nve.no")}</p>
         <h3>{s.weather}</h3><p>{s.weatherBody} {link("https://open-meteo.com/", "open-meteo.com")}</p>
         <h3>{s.map}</h3><p>{s.mapBody} {link("https://github.com/EnergieID/entsoe-py", "entsoe-py")}</p>

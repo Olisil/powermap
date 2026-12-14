@@ -89,6 +89,7 @@ export function Breakdown({ zone, b, layers, settings, onSettings, onReset, lang
       {converted ? <p className="muted small">{converted}</p> : null}
       {!anyLayer ? <p className="muted small">{tr(lang, "layersOffHint")}</p> : null}
       {zone.id === "DE-LU" ? <p className="muted small">{tr(lang, "deLuNote")}</p> : null}
+      {zone.id === "PL" ? <p className="muted small">{tr(lang, "plNote")}</p> : null}
 
       <div className="settings">
         <NumberField label={tr(lang, "yourGrid")} unit={unit} value={settings.grid} placeholder={fmtNum(gridDefault, lang, 1)} onChange={(v) => onSettings({ ...settings, grid: v })} />

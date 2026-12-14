@@ -7,8 +7,11 @@ import { parseReservoirs } from "../src/lib/outlook";
 import { intervalAt, parseNordic, parseSmard, priceWindow, weightedMean } from "../src/lib/prices";
 import { addDays, clock, dayStart, isoWeek, marketDate } from "../src/lib/time";
 import { dailyUnavailable, normalise, unavailableByGroup, type RawMessage } from "../src/lib/umm";
-import { handleApi, ummFeed } from "../src/server/api";
-import { NO1_ROWS, NVE_LATEST, NVE_STATS, SE3_ROWS, SMARD_DE, UMM_ITEMS } from "./fixtures";
+import { LINKS } from "../src/data/links";
+import { parseGermanyPoland, parseStatnett } from "../src/lib/flows";
+import { parseWeatherGrid } from "../src/lib/outlook";
+import { finlandPrices, flowFeed, handleApi, parseElering, ummFeed } from "../src/server/api";
+import { CBPF_DE, ELERING_FI, NO1_ROWS, NVE_LATEST, NVE_STATS, SE3_ROWS, SMARD_DE, STATNETT_FLOWS, UMM_ITEMS } from "./fixtures";
 
 describe("market time (CET)", () => {
   it("finds the market date and day start", () => {
@@ -176,6 +179,7 @@ describe("outages (Nord Pool UMM)", () => {
     expect(calls[0]).toContain("status=Active");
     expect((await handleApi(new URL("http://x/powermap/api/umm?zone=XX"), fake))!.status).toBe(400);
     expect((await handleApi(new URL("http://x/powermap/api/umm?zone=DE-LU"), fake))!.status).toBe(404);
+    expect((await handleApi(new URL("http://x/powermap/api/umm?zone=PL"), fake))!.status).toBe(404);
     expect(await handleApi(new URL("http://x/powermap/"), fake)).toBeNull();
     const failing = (async () => new Response("nope", { status: 503 })) as unknown as typeof fetch;
     expect((await handleApi(new URL("http://x/api/umm?zone=SE3"), failing))!.status).toBe(502);
@@ -216,5 +220,108 @@ describe("currency of the spot price", () => {
     const [de] = parseSmard(SMARD_DE);
     expect(spotMinor("DE-LU", de, fx, "SEK")).toBeCloseTo(17.962, 9);
     expect(toDisplay("DE-LU", 17.962, { ...view, currency: "SEK" })).toBeCloseTo(17.962 * 11.2915, 9);
+  });
+});
+
+describe("colour scale", () => {
+  it("keeps even classes from zero", async () => {
+    const { makeScale, classOf } = await import("../src/lib/scale");
+    const s = makeScale([10, 120, 260, 340]);
+    expect(s.breaks).toEqual([0, 50, 100, 150, 200, 250, 300, 350]);
+    expect(s.open).toBe(false);
+    expect(classOf(s, 340)).toBe(6);
+  });
+  it("does not let a few extreme prices flatten the map", async () => {
+    const { makeScale, classOf } = await import("../src/lib/scale");
+    const values = [...Array.from({ length: 300 }, (_, i) => 20 + i), 800, 900, 1400];
+    const s = makeScale(values);
+    expect(s.hi).toBe(350);
+    expect(s.open).toBe(true);
+    expect(classOf(s, 1400)).toBe(6);
+    expect(classOf(s, 180)).toBe(3);
+  });
+});
+
+describe("Finland prices (Elering through the app's route)", () => {
+  it("reads quarter-hour rows", () => {
+    const iv = parseElering(ELERING_FI);
+    expect(iv).toHaveLength(4);
+    expect(iv[0]).toEqual({ t0: 1797202800000, t1: 1797203700000, eur: 101.92 });
+    expect(() => parseElering({ success: false })).toThrow();
+  });
+  it("asks Elering for the two market days and serves only FI", async () => {
+    const calls: string[] = [];
+    const fake = (async (u: string) => {
+      calls.push(u);
+      return new Response(JSON.stringify(ELERING_FI), { status: 200 });
+    }) as unknown as typeof fetch;
+    const out = await finlandPrices(Date.parse("2026-12-14T22:40:00Z"), fake);
+    expect(out.intervals[1].eur).toBe(95.72);
+    expect(decodeURIComponent(calls[0])).toContain("start=2026-12-13T23:00:00.000Z&end=2026-12-15T22:59:59.000Z");
+    expect((await handleApi(new URL("http://x/powermap/api/prices?zone=SE3"), fake))!.status).toBe(404);
+    expect((await handleApi(new URL("http://x/powermap/api/prices?zone=FI"), fake))!.status).toBe(200);
+  });
+});
+
+describe("interconnector flows", () => {
+  it("turns Statnett pairs into signed flows along each link", () => {
+    const flows = Object.fromEntries(parseStatnett(STATNETT_FLOWS).map((f) => [f.id, f.mw]));
+    // positive = from the link's a to its b
+    expect(flows["NO4-SE1"]).toBe(655);
+    expect(flows["SE1-FI"]).toBe(1749); // Statnett lists it as FI>SE1 -1749
+    expect(flows["NO2-DE-LU"]).toBe(-1247); // Germany is sending to Norway
+    expect(flows["SE4-DE-LU"]).toBe(-0); // listed as DE>SE4 0
+    expect(flows["DK1-DE-LU"]).toBeCloseTo(-1162.903, 6);
+    expect(flows["DE-LU-PL"]).toBeUndefined(); // not in the Nordic feed
+    expect(Object.keys(flows)).toHaveLength(LINKS.length - 1);
+  });
+  it("reads Germany to Poland from Germany's exchange, latest value", () => {
+    expect(parseGermanyPoland(CBPF_DE)).toEqual({ id: "DE-LU-PL", mw: 2213, at: 1797278400000, source: "energy-charts" });
+    expect(parseGermanyPoland({ unix_seconds: [], countries: [] })).toBeNull();
+  });
+  it("keeps the Nordic flows when the German source fails, and fails only when both do", async () => {
+    const fake = (async (u: string) =>
+      u.includes("statnett") ? new Response(JSON.stringify(STATNETT_FLOWS), { status: 200 }) : new Response("busy", { status: 429 })) as unknown as typeof fetch;
+    const feed = await flowFeed(Date.parse("2026-12-14T22:40:00Z"), fake);
+    expect(feed.flows).toHaveLength(LINKS.length - 1);
+    const down = (async () => new Response("no", { status: 503 })) as unknown as typeof fetch;
+    expect((await handleApi(new URL("http://x/powermap/api/flows"), down))!.status).toBe(502);
+    expect((await handleApi(new URL("http://x/powermap/api/flows"), fake))!.status).toBe(200);
+  });
+  it("gives every link two known zones and a route", async () => {
+    const { ZONE_BY_ID } = await import("../src/data/zones");
+    for (const l of LINKS) {
+      expect(ZONE_BY_ID[l.a] && ZONE_BY_ID[l.b], l.id).toBeTruthy();
+      expect(l.route.length).toBeGreaterThanOrEqual(2);
+      expect(l.id).toBe(`${l.a}-${l.b}`);
+    }
+  });
+});
+
+describe("weather grid", () => {
+  it("pairs each answer with its point", () => {
+    const pts = [{ lon: 18.1, lat: 59.3 }, { lon: 9.7, lat: 52.4 }];
+    const hourly = (w: number) => ({ hourly: { time: ["a", "b"], wind_speed_100m: [w, w + 1], wind_direction_100m: [331, 321], shortwave_radiation: [12, 31] } });
+    const g = parseWeatherGrid([hourly(5.89), hourly(7.1)], pts, 1797202800000);
+    expect(g.hours).toBe(2);
+    expect(g.points[1]).toMatchObject({ lon: 9.7, lat: 52.4, wind: [7.1, 8.1], dir: [331, 321], sun: [12, 31] });
+    expect(() => parseWeatherGrid({ error: true }, pts, 0)).toThrow();
+  });
+});
+
+describe("Finland and Poland build-up", () => {
+  it("Finland: electricity tax 2.325 c from April 2026, VAT 25.5%", () => {
+    const b = buildUp(ZONE_BY_ID.FI, 14.999, "2026-12-14", ALL_IN, defaultSettings("FI"));
+    expect(b.byGroup.taxes).toBe(2.325);
+    expect(b.total).toBeCloseTo((14.999 + 4.145 + 2.325) * 1.255, 9);
+    expect(buildUp(ZONE_BY_ID.FI, 10, "2026-03-31", ALL_IN, defaultSettings("FI")).byGroup.taxes).toBe(2.253);
+  });
+  it("Poland: excise and the per-kWh levies, VAT 23%, in grosz", () => {
+    const b = buildUp(ZONE_BY_ID.PL, 72.0, "2026-12-14", ALL_IN, defaultSettings("PL"));
+    expect(b.byGroup.taxes).toBeCloseTo(0.5 + 0.73 + 0.3 + 3.31, 9);
+    expect(b.byGroup.grid).toBe(0);
+    expect(b.total).toBeCloseTo((72 + 4.84) * 1.23, 9);
+    const fx = resolveFx({ date: "2026-12-14", rates: { SEK: 11.2915, NOK: 10.7695, DKK: 7.4754, PLN: 4.4663 } }, []);
+    expect(convert(100, "PLN", "EUR", fx)).toBeCloseTo(100 / 4.4663, 9);
   });
 });

@@ -1,10 +1,10 @@
-/** The twelve bidding zones on the map. EIC codes are the ENTSO-E area identifiers. */
-export type Country = "SE" | "NO" | "DK" | "DE";
-export type Currency = "SEK" | "NOK" | "DKK" | "EUR";
+/** The fourteen bidding zones on the map. EIC codes are the ENTSO-E area identifiers. */
+export type Country = "SE" | "NO" | "DK" | "DE" | "FI" | "PL";
+export type Currency = "SEK" | "NOK" | "DKK" | "EUR" | "PLN";
 export type ZoneId =
   | "SE1" | "SE2" | "SE3" | "SE4"
   | "NO1" | "NO2" | "NO3" | "NO4" | "NO5"
-  | "DK1" | "DK2" | "DE-LU";
+  | "DK1" | "DK2" | "DE-LU" | "FI" | "PL";
 
 export interface Zone {
   id: ZoneId;
@@ -34,6 +34,8 @@ export const ZONES: Zone[] = [
   { id: "DK1", country: "DK", currency: "DKK", geo: "DK_1", name: "Jylland–Fyn", eic: "10YDK-1--------W", label: [9.2, 56.2], weather: { place: "Aarhus", lat: 56.16, lon: 10.2 } },
   { id: "DK2", country: "DK", currency: "DKK", geo: "DK_2", name: "Sjælland", eic: "10YDK-2--------M", label: [11.9, 55.45], weather: { place: "København", lat: 55.68, lon: 12.57 } },
   { id: "DE-LU", country: "DE", currency: "EUR", geo: "DE_LU", name: "Deutschland", eic: "10Y1001A1001A82H", label: [10.3, 51.0], weather: { place: "Hannover", lat: 52.37, lon: 9.73 } },
+  { id: "FI", country: "FI", currency: "EUR", geo: "FI", name: "Suomi", eic: "10YFI-1--------U", label: [26.2, 62.6], weather: { place: "Helsinki", lat: 60.17, lon: 24.94 } },
+  { id: "PL", country: "PL", currency: "PLN", geo: "PL", name: "Polska", eic: "10YPL-AREA-----S", label: [19.4, 52.1], weather: { place: "Warszawa", lat: 52.23, lon: 21.01 } },
 ];
 
 export const ZONE_BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z])) as Record<ZoneId, Zone>;

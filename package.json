@@ -1,9 +1,11 @@
 {
   "name": "powermap",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -14,11 +16,15 @@
   "dependencies": {
     "@fontsource-variable/raleway": "^5.3.0",
     "d3-geo": "^3.1.1",
+    "d3-selection": "^3.0.1",
+    "d3-zoom": "^3.0.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/d3-geo": "^3.1.0",
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-zoom": "^3.0.9",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

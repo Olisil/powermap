@@ -3,7 +3,9 @@
  * requests (checked from nassau.se):
  *  - Sweden:  elprisetjustnu.se          (15-minute, EUR and SEK per kWh)
  *  - Norway:  hvakosterstrommen.no       (hourly, EUR and NOK per kWh)
- *  - Denmark and Germany–Luxembourg: SMARD.de, Bundesnetzagentur (15-minute, EUR/MWh, CC BY 4.0)
+ *  - Denmark, Germany–Luxembourg and Poland: SMARD.de, Bundesnetzagentur (15-minute, EUR/MWh, CC BY 4.0)
+ * Finland has no such source: its prices come from Elering, the Estonian grid operator, through
+ * this app's own /api/prices route (15-minute, EUR/MWh).
  * All are the results of the same European day-ahead auction (SDAC), which is settled in EUR.
  */
 import { ZONE_BY_ID, type ZoneId } from "../data/zones";
@@ -33,10 +35,11 @@ export interface ZonePrices {
   error?: string;
 }
 
-export const SOURCES: Record<"SE" | "NO" | "SMARD", PriceSource> = {
+export const SOURCES: Record<"SE" | "NO" | "SMARD" | "ELERING", PriceSource> = {
   SE: { name: "Elpriset just nu.se", url: "https://www.elprisetjustnu.se/", licence: "Fri användning med länk" },
   NO: { name: "Hva koster strømmen.no", url: "https://www.hvakosterstrommen.no/", licence: "Fri bruk med lenke" },
   SMARD: { name: "Bundesnetzagentur | SMARD.de", url: "https://www.smard.de/", licence: "CC BY 4.0" },
+  ELERING: { name: "Elering", url: "https://dashboard.elering.ee/", licence: "Open data" },
 };
 
 interface NordicRow {
@@ -70,7 +73,7 @@ export function parseSmard(json: unknown, stepMs = 15 * 60000): Interval[] {
 }
 
 /** SMARD filter ids for day-ahead prices by bidding zone. */
-const SMARD_FILTER: Partial<Record<ZoneId, number>> = { "DE-LU": 4169, DK1: 252, DK2: 253 };
+const SMARD_FILTER: Partial<Record<ZoneId, number>> = { "DE-LU": 4169, DK1: 252, DK2: 253, PL: 257 };
 
 async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
   const r = await fetch(url, { signal });
@@ -110,6 +113,18 @@ async function fetchSmard(zone: ZoneId, from: number, to: number, signal?: Abort
   return files.flatMap((j) => parseSmard(j)).filter((iv) => iv.t1 > from && iv.t0 < to);
 }
 
+/** Finland, through this app's own route (see src/server/api.ts). */
+async function fetchFromApi(zone: ZoneId, from: number, to: number, signal?: AbortSignal): Promise<Interval[]> {
+  const url = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}api/prices?zone=${encodeURIComponent(zone)}`;
+  const r = await fetch(url, { signal });
+  if (!(r.headers.get("content-type") ?? "").includes("json")) throw new Error("price route not running");
+  const body = (await r.json()) as { intervals?: Interval[]; detail?: string };
+  if (!r.ok || !Array.isArray(body.intervals)) throw new Error(body.detail ?? `HTTP ${r.status}`);
+  return body.intervals
+    .filter((iv) => Number.isFinite(iv.t0) && Number.isFinite(iv.t1) && typeof iv.eur === "number" && iv.t1 > from && iv.t0 < to)
+    .map((iv) => ({ t0: iv.t0, t1: iv.t1, eur: iv.eur }));
+}
+
 export interface PriceWindow {
   today: string;
   tomorrow: string;
@@ -126,13 +141,14 @@ export function priceWindow(now: number): PriceWindow {
 
 export async function fetchZonePrices(zone: ZoneId, win: PriceWindow, signal?: AbortSignal): Promise<ZonePrices> {
   const country = ZONE_BY_ID[zone].country;
-  const source = country === "SE" ? SOURCES.SE : country === "NO" ? SOURCES.NO : SOURCES.SMARD;
+  const source = country === "SE" ? SOURCES.SE : country === "NO" ? SOURCES.NO : country === "FI" ? SOURCES.ELERING : SOURCES.SMARD;
   // The auction result for tomorrow is published around 12:45–13:00 CET; don't ask before noon.
   const dates = hourOf(Date.now()) >= 12 ? [win.today, win.tomorrow] : [win.today];
   try {
     let intervals: Interval[];
     if (country === "SE") intervals = await fetchNordic(zone, "https://www.elprisetjustnu.se", dates, signal);
     else if (country === "NO") intervals = await fetchNordic(zone, "https://www.hvakosterstrommen.no", dates, signal);
+    else if (country === "FI") intervals = await fetchFromApi(zone, win.start, win.end, signal);
     else intervals = await fetchSmard(zone, win.start, win.end, signal);
     intervals.sort((a, b) => a.t0 - b.t0);
     if (!intervals.some((iv) => iv.t0 < win.mid)) throw new Error("no prices for today");

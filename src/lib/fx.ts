@@ -15,7 +15,7 @@ const DKK_CENTRAL = 7.46038;
 
 export async function fetchFx(signal?: AbortSignal): Promise<{ date: string; rates: Partial<Record<Currency, number>> } | null> {
   try {
-    const r = await fetch("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK,NOK,DKK", { signal });
+    const r = await fetch("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK,NOK,DKK,PLN", { signal });
     if (!r.ok) return null;
     const j = (await r.json()) as { date: string; rates: Record<string, number> };
     return { date: j.date, rates: j.rates };
@@ -42,6 +42,7 @@ export function resolveFx(ecb: Awaited<ReturnType<typeof fetchFx>>, prices: Zone
   pick("SEK", fromSource("SE"), "source");
   pick("NOK", fromSource("NO"), "source");
   pick("DKK", DKK_CENTRAL, "parity");
+  pick("PLN", undefined, "source");
   return { rates, date: ecb?.date ?? "", origin };
 }
 

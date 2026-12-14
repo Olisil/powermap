@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Legend } from "./components/Legend";
-import { MapView, type ZoneValue } from "./components/MapView";
+import { MapView, type MapLayers, type ZoneValue } from "./components/MapView";
 import { Overview } from "./components/Overview";
 import { Sources } from "./components/Sources";
 import { describe, floorSlot, TimeBar } from "./components/TimeBar";
 import { ZonePanel, type Tab } from "./components/ZonePanel";
 import { isZoneId, ZONE_BY_ID, ZONES, type Currency, type ZoneId } from "./data/zones";
 import { ALL_IN, NO_TAX, SPOT_ONLY, type Group, type Layers } from "./lib/consumer";
-import { useDark, useData, useNow, useStored } from "./lib/hooks";
+import { useDark, useData, useFlows, useNow, useStored, useWeatherGrid } from "./lib/hooks";
 import { initialLang, tr, type Key, type Lang } from "./lib/i18n";
 import { allValues, buildUpAt, hasDay, settingsFor, toDisplay, type Selection, type SettingsMap, type View } from "./lib/model";
 import { makeScale } from "./lib/scale";
@@ -24,7 +24,7 @@ function AppMark() {
   );
 }
 
-const CURRENCIES: Currency[] = ["SEK", "NOK", "DKK", "EUR"];
+const CURRENCIES: Currency[] = ["SEK", "NOK", "DKK", "EUR", "PLN"];
 const LAYER_KEYS: (keyof Layers)[] = ["markup", "grid", "taxes", "vat", "support"];
 const same = (a: Layers, b: Layers) => LAYER_KEYS.every((k) => a[k] === b[k]);
 
@@ -38,10 +38,13 @@ export default function App() {
   const dark = useDark();
   const now = useNow();
   const [lang, setLang] = useState<Lang>(initialLang);
-  const [prefs, setPrefs] = useStored<{ layers: Layers; currency: Currency }>("powermap:view", {
+  const [prefs, setPrefs] = useStored<{ layers: Layers; currency: Currency; map: MapLayers }>("powermap:view", {
     layers: SPOT_ONLY,
     currency: lang === "sv" ? "SEK" : "EUR",
+    map: { links: true, wind: false, sun: false },
   });
+  const flows = useFlows(prefs.map.links);
+  const grid = useWeatherGrid(prefs.map.wind || prefs.map.sun, data.win);
   const [stored, setStored] = useStored<{ zones: SettingsMap }>("powermap:settings", { zones: {} });
   const [sel, setSel] = useState<Selection>(() => ({ kind: "slot", t: floorSlot(Date.now()) }));
   const [followNow, setFollowNow] = useState(true);
@@ -95,6 +98,11 @@ export default function App() {
   }, [data.prices, data.win]);
   const hasTomorrow = ZONES.some((z) => hasDay(data.prices[z.id], data.win, 1));
   const when = describe(sel, data.win, lang);
+  // Hours of the two market days the selection covers, for the weather layers.
+  const hours: [number, number] =
+    sel.kind === "slot"
+      ? [Math.floor((sel.t - data.win.start) / 3600000), Math.floor((sel.t - data.win.start) / 3600000) + 1]
+      : sel.day === 0 ? [0, Math.round((data.win.mid - data.win.start) / 3600000)] : [Math.round((data.win.mid - data.win.start) / 3600000), Math.round((data.win.end - data.win.start) / 3600000)];
   const errors = Object.fromEntries(ZONES.filter((z) => data.prices[z.id]?.error).map((z) => [z.id, data.prices[z.id]!.error!])) as Partial<Record<ZoneId, string>>;
   const spotOnly = same(prefs.layers, SPOT_ONLY) || LAYER_KEYS.every((k) => k === "support" || !prefs.layers[k]);
 
@@ -155,8 +163,11 @@ export default function App() {
 
       <main className="layout">
         <section className="map-pane" aria-busy={!data.loaded}>
-          <MapView values={values} scale={scale} dark={dark} selected={zone} onSelect={(id) => selectZone(id)} lang={lang} currency={currency} when={when} loading={!data.loaded} spotOnly={spotOnly} />
-          <Legend scale={scale} dark={dark} currency={currency} lang={lang} />
+          <MapView
+            values={values} scale={scale} dark={dark} selected={zone} onSelect={(id) => selectZone(id)} lang={lang} currency={currency} when={when} loading={!data.loaded} spotOnly={spotOnly}
+            layers={prefs.map} onLayers={(map) => setPrefs((p) => ({ ...p, map }))} flows={flows} grid={grid} hours={hours}
+            legend={<Legend scale={scale} dark={dark} currency={currency} lang={lang} />}
+          />
           <TimeBar sel={sel} onChange={changeSel} win={data.win} lastSlot={lastSlot} hasTomorrow={hasTomorrow} now={now} lang={lang} />
         </section>
         <aside className="side">
@@ -181,7 +192,7 @@ export default function App() {
         <button type="button" className="btn btn-link" onClick={() => setShowSources(true)}>{tr(lang, "sources")}</button>
         <span className="header-spacer" />
         <span className="muted credits">
-          {tr(lang, "source")}: <a href="https://www.elprisetjustnu.se/" target="_blank" rel="noreferrer">Elpriset just nu.se</a> · <a href="https://www.hvakosterstrommen.no/" target="_blank" rel="noreferrer">Hva koster strømmen.no</a> · <a href="https://www.smard.de/" target="_blank" rel="noreferrer">Bundesnetzagentur | SMARD.de</a> · Nord Pool UMM · NVE · Open-Meteo · ECB
+          {tr(lang, "source")}: <a href="https://www.elprisetjustnu.se/" target="_blank" rel="noreferrer">Elpriset just nu.se</a> · <a href="https://www.hvakosterstrommen.no/" target="_blank" rel="noreferrer">Hva koster strømmen.no</a> · <a href="https://www.smard.de/" target="_blank" rel="noreferrer">Bundesnetzagentur | SMARD.de</a> · Elering · Statnett · Energy-Charts · Nord Pool UMM · NVE · Open-Meteo · ECB
         </span>
       </footer>
       {showSources ? <Sources lang={lang} prices={data.prices} fx={data.fx} onClose={() => setShowSources(false)} /> : null}

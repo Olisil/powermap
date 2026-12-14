@@ -105,21 +105,35 @@ p {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The header plate is always dark, so the language switch keeps dark-mode colours too. */
-.app-header .segmented {
-  border-color: var(--dim-grey);
+/* Language switch: the colours and proportions of the light/dark toggle beside it (signal-green
+   frame, the chosen language on a signal-green plate with dark text). */
+.app-header .segmented.lang {
+  height: var(--size--control-height);
+  padding: var(--space--4);
+  gap: 2px;
+  border: var(--stroke--default) solid var(--persist-signal-green);
+  border-radius: var(--radius--medium);
+  background: transparent;
 }
-.app-header .segmented button {
-  color: var(--persist-text-bright);
+.app-header .segmented.lang button {
+  min-height: 0;
+  min-width: 34px;
+  height: 100%;
+  padding: 0 8px;
+  border-radius: var(--radius--small);
+  color: var(--persist-signal-green);
+  font-weight: 600;
 }
-.app-header .segmented button:hover:not(.on) {
-  background: var(--dark--dark-slate-grey);
+.app-header .segmented.lang button:hover:not(.on) {
+  background: transparent;
+  color: var(--persist-signal-on);
+}
+.app-header .segmented.lang button.on {
+  background: var(--persist-signal-green);
+  color: var(--dark--almost-black);
 }
 .footer .app-version {
   color: var(--text-placeholder);
-}
-.segmented.lang button {
-  min-width: 38px;
 }
 .controls {
   display: flex;
@@ -251,33 +265,244 @@ p {
 }
 
 /* ---------- map ---------- */
-.map-wrap {
+.map-stage {
+  position: relative;
   width: 100%;
-  max-width: 620px;
+  height: calc(100vh - 262px);
+  min-height: 420px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
 }
 .map {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: calc(100vh - 300px);
-  min-height: 340px;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+}
+.map:active {
+  cursor: grabbing;
 }
 .zone {
   stroke: var(--bg-page);
-  stroke-width: 1.5;
+  stroke-width: 1.25;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
   cursor: pointer;
   outline: none;
   transition: fill var(--ease);
 }
-.zone:hover,
+/* Hover and selection: a thin line right round the zone and a soft glow of the same colour
+   on its inside. White at 80% for hover, the accent green for the selected zone. */
+.zone-ring {
+  pointer-events: none;
+  --ring: rgba(255, 255, 255, 0.8);
+}
+.zone-ring.selected {
+  --ring: var(--accent);
+}
+html:not(.dark-mode) .zone-ring.hover {
+  /* On the light surface a white line would vanish against the pale end of the price scale. */
+  --ring: rgba(255, 255, 255, 0.8);
+  filter: drop-shadow(0 0 0.6px rgba(14, 14, 14, 0.55));
+}
+.zone-ring-line {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.zone-ring-glow {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.45;
+}
 .zone:focus-visible {
   stroke: var(--text-primary);
-  stroke-width: 1.5;
 }
-.zone.selected {
-  stroke: var(--accent);
+
+/* Interconnectors, wind and sun: drawn in the text ink (never the price hue) with a halo of
+   the page colour so they read on every class of the scale. */
+.link-line,
+.link-halo,
+.link-hit {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.link-line {
+  stroke: var(--text-primary);
+}
+.link-halo {
+  stroke: var(--bg-page);
+  opacity: 0.75;
+}
+.link-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: help;
+}
+.link.idle .link-line {
+  stroke-dasharray: 3 4;
+  opacity: 0.7;
+}
+.link-arrow {
+  fill: var(--text-primary);
+  stroke: var(--bg-page);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.link-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  fill: var(--text-primary);
+  stroke: var(--bg-page);
   stroke-width: 3;
+  paint-order: stroke;
+  pointer-events: none;
+}
+.wind-line,
+.wind-halo {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wind-line {
+  stroke: var(--text-primary);
+  stroke-width: 1.3;
+  opacity: 0.85;
+}
+.wind-halo {
+  stroke: var(--bg-page);
+  stroke-width: 4;
+  opacity: 0.6;
+}
+.sun-dot circle {
+  fill: var(--c4);
+  stroke: var(--bg-page);
+  stroke-width: 2;
+}
+
+/* Controls laid over the map. They stay put while the map is moved or zoomed. */
+.map-layers,
+.map-zoom,
+.map-legend {
+  position: absolute;
+  z-index: 2;
+}
+.map-layers {
+  top: var(--space--12);
+  left: var(--space--12);
+  right: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.map-layers-title {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-right: 2px;
+}
+.chip.small {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  background: var(--bg-page);
+  opacity: 1;
+  color: var(--text-secondary);
+}
+.chip.small.on {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+.layer-key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--dim-grey);
+}
+.chip.small.on .layer-key {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.map-zoom {
+  top: var(--space--12);
+  right: var(--space--12);
+  display: grid;
+  gap: 4px;
+}
+.btn-map {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: var(--stroke--default) solid var(--dim-grey);
+  border-radius: var(--radius--medium);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--ease), color var(--ease);
+}
+.btn-map:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-map:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.map-legend {
+  left: var(--space--12);
+  bottom: var(--space--12);
+  max-width: calc(100% - 24px);
+  padding: var(--space--8) var(--space--12) 6px;
+  border-radius: var(--radius--medium);
+  border: var(--stroke--hairline) solid var(--hairline);
+  background: color-mix(in srgb, var(--bg-page) 90%, transparent);
+  backdrop-filter: blur(8px);
+}
+.map-legend .legend {
+  margin: 0;
+}
+.legend-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space--16);
+}
+.legend-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.legend-line svg {
+  flex: none;
+  overflow: visible;
+}
+.pill.warn.flat {
+  margin-left: 0;
 }
 .nodata-bg { fill: var(--bg-surface-muted); }
 .nodata-line { stroke: var(--bg-page); stroke-width: 2; }
@@ -291,7 +516,7 @@ p {
 }
 .zone-label.selected rect {
   stroke: var(--accent);
-  stroke-width: 2;
+  stroke-width: 1.5;
   fill-opacity: 0.95;
 }
 .zone-label text {
@@ -315,7 +540,7 @@ p {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space--8) var(--space--16);
+  gap: 4px var(--space--16);
   margin: var(--space--8) 0 var(--space--16);
   font-size: 12px;
   line-height: 16px;
@@ -364,7 +589,8 @@ p {
 /* ---------- time bar ---------- */
 .timebar {
   width: 100%;
-  max-width: 620px;
+  max-width: 720px;
+  margin-top: var(--space--12);
 }
 .timebar-row {
   display: flex;
@@ -869,8 +1095,23 @@ p {
     border-left: 0;
     border-top: var(--stroke--hairline) solid var(--hairline);
   }
+  /* Narrow screens: the legend sits under the map instead of over it. */
+  .map-stage {
+    height: auto;
+    min-height: 0;
+  }
   .map {
-    max-height: none;
+    height: min(125vw, 70vh);
+    min-height: 340px;
+  }
+  .map-legend {
+    position: static;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
   }
   .map-pane {
     position: static;

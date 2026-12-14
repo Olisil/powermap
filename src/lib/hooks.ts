@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ZONES, type ZoneId } from "../data/zones";
 import { fetchFx, resolveFx, type Fx } from "./fx";
-import { fetchOutages, fetchReservoirs, fetchWeather, type OutageResult, type Reservoir, type Weather } from "./outlook";
+import { GRID } from "./geo";
+import { fetchFlows, fetchOutages, fetchReservoirs, fetchWeather, fetchWeatherGrid, type FlowResult, type OutageResult, type Reservoir, type Weather, type WeatherGrid } from "./outlook";
 import { fetchZonePrices, priceWindow, type PriceWindow, type ZonePrices } from "./prices";
 
 export type Loadable<T> = { state: "loading" } | { state: "ok"; data: T; at: number } | { state: "error"; detail: string };
@@ -89,6 +90,49 @@ export function useOutages(zone: ZoneId | null, wanted: boolean): OutageResult |
   }, [zone, wanted]);
   if (!zone || !wanted) return null;
   return cache.current.get(zone)?.result ?? { state: "loading" };
+}
+
+/** Live flows on the interconnectors, while that layer is on; asked again every two minutes. */
+export function useFlows(enabled: boolean): FlowResult | { state: "loading" } | null {
+  const [result, setResult] = useState<FlowResult | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const ctl = new AbortController();
+    const load = () => {
+      if (document.visibilityState === "visible") fetchFlows(ctl.signal).then((r) => !ctl.signal.aborted && setResult(r));
+    };
+    load();
+    const id = window.setInterval(load, 2 * 60000);
+    return () => {
+      ctl.abort();
+      window.clearInterval(id);
+    };
+  }, [enabled]);
+  if (!enabled) return null;
+  return result ?? { state: "loading" };
+}
+
+/** Hourly wind and sun on the map grid for the two market days, fetched when a weather layer is first switched on. */
+export function useWeatherGrid(enabled: boolean, win: PriceWindow): Loadable<WeatherGrid> | null {
+  const [state, setState] = useState<{ key: string; value: Loadable<WeatherGrid> } | null>(null);
+  const key = win.today;
+  useEffect(() => {
+    if (!enabled) return;
+    if (state?.key === key && state.value.state !== "error") return;
+    const ctl = new AbortController();
+    setState({ key, value: { state: "loading" } });
+    fetchWeatherGrid(GRID, win.today, win.tomorrow, win.start, ctl.signal)
+      .then((data) => setState({ key, value: { state: "ok", data, at: Date.now() } }))
+      .catch((e) => !ctl.signal.aborted && setState({ key, value: { state: "error", detail: String(e?.message ?? e) } }));
+    return () => {
+      ctl.abort();
+      // A request cut short must not leave "loading" behind, or the next switch-on would wait forever.
+      setState((prev) => (prev?.value.state === "loading" ? null : prev));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, key]);
+  if (!enabled) return null;
+  return state?.key === key ? state.value : { state: "loading" };
 }
 
 /** True while <html> carries nassau.se's dark-mode class. */

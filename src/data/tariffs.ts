@@ -241,6 +241,92 @@ export const TARIFFS: Record<Country, CountryTariffs> = {
       },
     },
   },
+  FI: {
+    minorUnit: "ct",
+    vat: {
+      key: "vat",
+      label: { sv: "Moms (alv) 25,5 %", en: "VAT (alv) 25.5%" },
+      rates: [{ from: "2024-09-01", value: 25.5, status: "decided" }],
+      verifiedThrough: "2026-12-31",
+      source: { name: "Oulun Energia, verkkopalveluhinnasto 2026", url: "https://production.oulunenergia.fi/globalassets/tiedostot/sahkoverkot/oes_hinnasto_01012026.pdf" },
+    },
+    levies: [
+      {
+        key: "sahkovero",
+        label: { sv: "Sähkövero (elskatt klass I, inkl. försörjningsberedskapsavgift)", en: "Sähkövero (electricity tax class I, incl. strategic stockpile fee)" },
+        rates: [
+          { from: "2021-01-01", value: 2.253, status: "decided" },
+          { from: "2026-04-01", value: 2.325, status: "decided" },
+        ],
+        verifiedThrough: "2026-12-31",
+        source: { name: "Verohallinto, verotaulukot", url: "https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/valmisteverotus/sahkovero/verotaulukot/" },
+      },
+    ],
+    grid: {
+      default: {
+        value: 4.145,
+        basis: {
+          sv: "Exempel, inte ett snitt: Savon Voima Verkko, yleissiirto 8,12 snt/kWh inkl. elskatt och moms (prislista 1 april 2026), här utan skatt och moms",
+          en: "An example, not an average: Savon Voima Verkko, general transmission 8.12 c/kWh incl. electricity tax and VAT (price list 1 April 2026), shown here without tax and VAT",
+        },
+        source: { name: "Savon Voima Verkko", url: "https://savonvoima.fi/wp-content/uploads/2025/11/Sahkon_verkkopalveluhinnat_01042026.pdf" },
+      },
+    },
+  },
+  PL: {
+    minorUnit: "gr",
+    vat: {
+      key: "vat",
+      label: { sv: "Moms (VAT) 23 %", en: "VAT 23%" },
+      rates: [{ from: "2011-01-01", value: 23, status: "decided" }],
+      verifiedThrough: "2026-12-31",
+      source: { name: "Murator Dom", url: "https://muratordom.pl/prawo/finanse/ile-zaplacisz-za-prad-w-2026-r-aa-1t2X-FBQU-t5cM.html" },
+    },
+    levies: [
+      {
+        key: "akcyza",
+        label: { sv: "Akcyza (punktskatt)", en: "Akcyza (excise duty)" },
+        rates: [{ from: "2023-01-01", value: 0.5, status: "decided" }],
+        verifiedThrough: "2026-12-31",
+        source: { name: "Murator Dom", url: "https://muratordom.pl/prawo/finanse/ile-zaplacisz-za-prad-w-2026-r-aa-1t2X-FBQU-t5cM.html" },
+      },
+      {
+        key: "oze",
+        label: { sv: "Opłata OZE (förnybart)", en: "Opłata OZE (renewables levy)" },
+        rates: [
+          { from: "2026-01-01", value: 0.73, status: "decided" },
+          { from: "2027-01-01", value: 0.64, status: "decided" },
+        ],
+        verifiedThrough: "2027-12-31",
+        source: { name: "Gramwzielone.pl (beslut av URE)", url: "https://www.gramwzielone.pl/?p=20384914" },
+      },
+      {
+        key: "kogeneracyjna",
+        label: { sv: "Opłata kogeneracyjna (kraftvärme)", en: "Opłata kogeneracyjna (cogeneration levy)" },
+        note: { sv: "Höjs 2027; den nya satsen är inte inlagd", en: "Rises in 2027; the new rate is not entered" },
+        rates: [{ from: "2025-01-01", value: 0.3, status: "decided" }],
+        verifiedThrough: "2026-12-31",
+        source: { name: "Gazeta Prawna", url: "https://www.gazetaprawna.pl/biznes/energetyka/artykuly/11241958,rachunki-za-prad-taryfy-energia-elektryczna-30-kwietnia.html" },
+      },
+      {
+        key: "jakosciowa",
+        label: { sv: "Stawka jakościowa (systemavgift till PSE)", en: "Stawka jakościowa (system fee to PSE)" },
+        rates: [{ from: "2026-01-01", value: 3.31, status: "decided" }],
+        verifiedThrough: "2026-12-31",
+        source: { name: "Globenergia", url: "https://globenergia.pl/podwyzka-kosztow-dystrybucji-energii-ile-zaplacisz-w-2026-roku/" },
+      },
+    ],
+    grid: {
+      default: {
+        value: 0,
+        basis: {
+          sv: "Ingen genomsnittssiffra inlagd: ange din rörliga distributionsavgift. Kapacitetsavgiften (opłata mocowa) är en fast månadsavgift och ingår inte",
+          en: "No average entered: type in your variable distribution rate. The capacity fee (opłata mocowa) is a fixed monthly charge and is not included",
+        },
+        source: { name: "URE", url: "https://www.ure.gov.pl/" },
+      },
+    },
+  },
 };
 
 /** Sweden: lower energy tax in the northern municipalities listed by Skatteverket. */

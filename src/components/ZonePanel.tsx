@@ -3,7 +3,8 @@ import { defaultSettings, type BuildUp, type Layers, type ZoneSettings } from ".
 import { fmtPrice, unitLabel } from "../lib/format";
 import { useOutages, type Data } from "../lib/hooks";
 import { tr, type Key, type Lang } from "../lib/i18n";
-import { buildUpAt, hasDay, hourBars, toDisplay, type Selection, type View } from "../lib/model";
+import { buildUpAt, buildUpFor, hasDay, hourBars, toDisplay, type Selection, type View } from "../lib/model";
+import { intervalsBetween } from "../lib/prices";
 import type { Scale } from "../lib/scale";
 import { Breakdown } from "./Breakdown";
 import { Outages } from "./Outages";
@@ -49,7 +50,8 @@ export function ZonePanel({ zone, data, view, sel, onSel, scale, dark, lang, now
     return b ? toDisplay(zone.id, b.total, view) : null;
   };
   const bars = hourBars(p, data.win, view);
-  const today = bars.filter((b) => b.t0 < data.win.mid);
+  // Low and high are over the market's own intervals (quarter-hours where the source has them), not the hourly bars.
+  const today = p ? intervalsBetween(p.intervals, data.win.start, data.win.mid).map((iv) => toDisplay(zone.id, buildUpFor(zone.id, iv, view).total, view)).filter(Number.isFinite) : [];
   const value = current ? toDisplay(zone.id, current.total, view) : null;
   const spotOnly = !(layers.markup || layers.grid || layers.taxes || layers.vat || (layers.support && zone.country === "NO"));
   const converted =
@@ -72,9 +74,9 @@ export function ZonePanel({ zone, data, view, sel, onSel, scale, dark, lang, now
       </div>
       {p?.error ? <p className="notice">{tr(lang, "failed")}: {p.error}</p> : null}
       <div className="stat-row three">
-        <div className="stat"><span className="stat-label">{tr(lang, "min")} · {tr(lang, "today").toLowerCase()}</span><span className="stat-value">{today.length ? fmtPrice(Math.min(...today.map((b) => b.total)), lang) : "–"}</span></div>
+        <div className="stat"><span className="stat-label">{tr(lang, "min")} · {tr(lang, "today").toLowerCase()}</span><span className="stat-value">{today.length ? fmtPrice(Math.min(...today), lang) : "–"}</span></div>
         <div className="stat"><span className="stat-label">{tr(lang, "avg")}</span><span className="stat-value">{fmtPrice(dayAvg(0), lang)}</span></div>
-        <div className="stat"><span className="stat-label">{tr(lang, "max")}</span><span className="stat-value">{today.length ? fmtPrice(Math.max(...today.map((b) => b.total)), lang) : "–"}</span></div>
+        <div className="stat"><span className="stat-label">{tr(lang, "max")}</span><span className="stat-value">{today.length ? fmtPrice(Math.max(...today), lang) : "–"}</span></div>
       </div>
       <div className="tabs" role="tablist">
         {TABS.map((t) => (

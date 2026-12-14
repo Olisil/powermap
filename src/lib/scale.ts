@@ -12,6 +12,8 @@ export interface Scale {
   hi: number;
   /** Class boundaries, CLASSES + 1 values from lo to hi. */
   breaks: number[];
+  /** True when a few extreme values lie above `hi` and share the top class. */
+  open: boolean;
 }
 
 const NICE = [1, 2, 2.5, 5, 10];
@@ -21,15 +23,23 @@ function niceStep(raw: number): number {
   return (NICE.find((n) => n >= m - 1e-9) ?? 10) * pow;
 }
 
-/** Seven even classes covering the values, starting at zero (or below it for negative prices). */
+/**
+ * Seven even classes covering the values, starting at zero (or below it for negative prices).
+ * A few extreme quarter-hours in one zone must not flatten every other zone into the lowest
+ * classes, so when the maximum is far above the 97th percentile the scale ends there and the
+ * top class is open-ended.
+ */
 export function makeScale(values: number[]): Scale {
-  const finite = values.filter(Number.isFinite);
-  const max = finite.length ? Math.max(...finite) : 1;
-  const min = finite.length ? Math.min(...finite) : 0;
+  const finite = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const top = finite.length ? finite[finite.length - 1] : 1;
+  const p97 = finite.length ? finite[Math.min(finite.length - 1, Math.floor(finite.length * 0.97))] : 1;
+  const open = top > p97 * 1.4;
+  const max = open ? p97 : top;
+  const min = finite.length ? finite[0] : 0;
   const step = niceStep(Math.max(max - Math.min(min, 0), 1e-6) / CLASSES);
   const lo = min < 0 ? Math.floor(min / step) * step : 0;
   const breaks = Array.from({ length: CLASSES + 1 }, (_, i) => lo + i * step);
-  return { lo, hi: breaks[CLASSES], breaks };
+  return { lo, hi: breaks[CLASSES], breaks, open: open && top > breaks[CLASSES] };
 }
 
 export function classOf(scale: Scale, v: number): number {

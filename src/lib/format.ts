@@ -1,7 +1,7 @@
 import type { Currency } from "../data/zones";
 import type { Lang } from "./i18n";
 
-export const MINOR: Record<Currency, string> = { SEK: "öre", NOK: "øre", DKK: "øre", EUR: "ct" };
+export const MINOR: Record<Currency, string> = { SEK: "öre", NOK: "øre", DKK: "øre", EUR: "ct", PLN: "gr" };
 export const unitLabel = (c: Currency) => `${MINOR[c]}/kWh`;
 
 const loc = (lang: Lang) => (lang === "sv" ? "sv-SE" : "en-GB");

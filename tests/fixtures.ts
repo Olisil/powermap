@@ -27,3 +27,34 @@ export const UMM_ITEMS = [
   { messageType: 1, isOutdated: false, unavailabilityType: 1, reasonCode: 1, unavailabilityReason: "Icing condition.", remarks: "Reduced production due to ice on blades and de-icing.", productionUnits: [{ name: "Turinge", eic: "46WPU00000001004", fuelType: 19, areaEic: "10Y1001A1001A45N", areaName: "SE2", installedCapacity: 241, timePeriods: [{ unavailableCapacity: 110, availableCapacity: 131, eventStart: "2026-12-14T17:24:15.0000000Z", eventStop: "2026-12-14T19:24:15.0000000Z" }] }], transmissionUnits: [], eventStatus: 1, messageId: "26ac74f3-e242-45b8-af01-36a635028279", version: 1, publicationDate: "2026-12-14T17:24:17.1328130Z", publisherId: "N03543", publisherName: "Arise AB" },
   { messageType: 1, isOutdated: false, unavailabilityType: 1, reasonCode: 1, unavailabilityReason: "Failure due to steam leakage on TG41.", remarks: "Failure, duration unknown.", generationUnits: [{ productionUnitName: "Ringhals block 4", productionUnitEic: "46WPU0000000014Y", productionUnitInstalledCapacity: 1134, areaEic: "10Y1001A1001A46L", areaName: "SE3", fuelType: 14, name: "G41", eic: "46WGU0000000148J", installedCapacity: 565, timePeriods: [{ unavailableCapacity: 565, availableCapacity: 0, eventStart: "2026-12-14T10:15:00.0000000Z", eventStop: "2026-12-17T22:59:00.0000000Z" }] }], transmissionUnits: [], eventStatus: 1, messageId: "ce37c264-44b7-4b7a-b3a6-0eb58ce6c527", version: 1, publicationDate: "2026-12-14T10:15:45.9606110Z", publisherId: "N02101", publisherName: "Ringhals AB" },
 ];
+
+/** Elering /api/nps/price, Finland, first rows of 14 Dec 2026 (they equal Nord Pool's own figures). */
+export const ELERING_FI = {
+  success: true,
+  data: {
+    ee: [{ timestamp: 1797202800, price: 120.0 }],
+    fi: [
+      { timestamp: 1797202800, price: 101.92 },
+      { timestamp: 1797203700, price: 95.72 },
+      { timestamp: 1797204600, price: 96.79 },
+      { timestamp: 1797205500, price: 107.31 },
+    ],
+  },
+};
+/** Statnett PhysicalFlowMap/GetFlow, read 2026-12-14 22:32:59Z (the pairs the map uses plus a few it ignores). */
+const flow = (pair: string, v: number) => ({ OutAreaElspotId: pair.split(">")[0], InAreaElspotId: pair.split(">")[1], Value: v, MeasureDate: 1797287579000 });
+export const STATNETT_FLOWS = [
+  flow("DE>SE4", 0), flow("DK1>DE", -1162.903), flow("DK1>NL", -693), flow("DK1>SE3", -314), flow("DK2>DE", -987), flow("DK2>DK1", -96),
+  flow("FI>EE", 981), flow("FI>SE1", -1749), flow("FI>SE3", -964), flow("NO1>SE3", 107), flow("NO2>DE", -1247), flow("NO2>DK1", -1582),
+  flow("NO3>SE2", 370), flow("NO4>FI", 99), flow("NO4>SE1", 655), flow("NO4>SE2", 176), flow("SE2>SE3", 6404), flow("SE4>DK2", 525), flow("SE4>PL", 503),
+];
+/** Energy-Charts /cbpf?country=de, last rows of 14 Dec 2026: GW, negative = Germany exports. */
+export const CBPF_DE = {
+  unix_seconds: [1797276600, 1797277500, 1797278400, 1797279300],
+  countries: [
+    { name: "Denmark", data: [-0.95, -0.97, -0.989, null] },
+    { name: "Poland", data: [-2.05, -2.15, -2.213, null] },
+    { name: "sum", data: [-0.7, -0.8, -0.825, null] },
+  ],
+  deprecated: false,
+};

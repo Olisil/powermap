@@ -16,7 +16,7 @@ export function Legend({ scale, dark, currency, lang }: { scale: Scale; dark: bo
             <span className="legend-tick">{fmtNum(scale.breaks[i], lang, digits)}</span>
           </span>
         ))}
-        <span className="legend-end">{fmtNum(scale.hi, lang, digits)}</span>
+        <span className="legend-end">{fmtNum(scale.hi, lang, digits)}{scale.open ? "+" : ""}</span>
       </div>
       <div className="legend-nodata">
         <span className="legend-swatch hatch" /> {tr(lang, "noData")}
