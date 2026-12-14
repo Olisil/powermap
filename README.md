@@ -16,7 +16,7 @@ regenerate the icons in `public/` and `index.html` from it.
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 39 tests on the parsers, the price build-up, flows and the outage logic
+    npm test           # 40 tests on the parsers, the price build-up, flows and the outage logic
 
 Node 22+. The dev server answers `/api/*` with the same code as the production worker.
 
@@ -46,7 +46,7 @@ No secrets or environment variables are needed. The version in the footer comes 
 | Day-ahead prices DK1, DK2, DE-LU, PL | Bundesnetzagentur, SMARD.de (CC BY 4.0), filters 252, 253, 4169, 257 | browser, 15-minute |
 | Day-ahead prices FI | Elering (`dashboard.elering.ee/api/nps/price`) | `src/worker.ts`, 15-minute |
 | Flows, Nordic interconnectors | Statnett driftsdata (`PhysicalFlowMap/GetFlow`) | `src/worker.ts`, kept 2 min |
-| Flow Germany–Poland | Energy-Charts (`cbpf?country=de`, ENTSO-E data), a couple of hours behind | `src/worker.ts` |
+| Flow Germany–Poland | Energy-Charts (`cbpf?country=de`, ENTSO-E data), a couple of hours behind; asked twice, and the last reading (up to 6 h old) is reused when it does not answer | `src/worker.ts` |
 | Wind and sun layers | Open-Meteo, hourly, a grid of about 100 points | browser, when a layer is on |
 | Exchange rates | ECB reference rates via frankfurter.dev | browser |
 | Outages | Nord Pool REMIT UMM (`ummapi.nordpoolgroup.com/messages`) | `src/worker.ts`, kept 10 min |

@@ -22,6 +22,8 @@ export interface Flow {
 export interface FlowFeed {
   fetchedAt: number;
   flows: Flow[];
+  /** True when one of the two sources did not answer, so some links have no reading. */
+  partial?: boolean;
 }
 
 export interface StatnettFlow {

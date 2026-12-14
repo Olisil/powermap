@@ -30,9 +30,12 @@ export default {
           const type = response.headers.get("content-type") ?? "application/json; charset=utf-8";
           if (response.ok) {
             if (kept.size > 200) kept.clear();
-            kept.set(key, { until: Date.now() + ttl(url), status: response.status, body, type });
+            // An answer with a source missing is kept only briefly, so the next request asks again.
+            const keep = body.includes('"partial":true') ? 20_000 : ttl(url);
+            kept.set(key, { until: Date.now() + keep, status: response.status, body, type });
           }
-          return new Response(body, { status: response.status, headers: response.ok ? headers(type, 60) : { "content-type": type, "cache-control": "no-store" } });
+          const age = body.includes('"partial":true') ? 15 : 60;
+          return new Response(body, { status: response.status, headers: response.ok ? headers(type, age) : { "content-type": type, "cache-control": "no-store" } });
         }
       } catch (e) {
         return new Response(JSON.stringify({ error: "server", detail: e instanceof Error ? e.message : String(e) }), {

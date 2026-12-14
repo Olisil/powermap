@@ -284,9 +284,30 @@ describe("interconnector flows", () => {
       u.includes("statnett") ? new Response(JSON.stringify(STATNETT_FLOWS), { status: 200 }) : new Response("busy", { status: 429 })) as unknown as typeof fetch;
     const feed = await flowFeed(Date.parse("2026-12-14T22:40:00Z"), fake);
     expect(feed.flows).toHaveLength(LINKS.length - 1);
+    expect(feed.partial).toBe(true);
     const down = (async () => new Response("no", { status: 503 })) as unknown as typeof fetch;
     expect((await handleApi(new URL("http://x/powermap/api/flows"), down))!.status).toBe(502);
     expect((await handleApi(new URL("http://x/powermap/api/flows"), fake))!.status).toBe(200);
+  });
+  it("asks a source a second time, and reuses the last Germany–Poland reading when it stays down", async () => {
+    const now = Date.parse("2026-12-14T22:40:00Z");
+    let calls = 0;
+    const flaky = (async (u: string) => {
+      if (u.includes("statnett")) return new Response(JSON.stringify(STATNETT_FLOWS), { status: 200 });
+      return ++calls === 1 ? new Response("busy", { status: 429 }) : new Response(JSON.stringify(CBPF_DE), { status: 200 });
+    }) as unknown as typeof fetch;
+    const first = await flowFeed(now, flaky);
+    expect(calls).toBe(2);
+    expect(first.partial).toBeUndefined();
+    expect(first.flows).toHaveLength(LINKS.length);
+    const seen = first.flows.find((f) => f.id === "DE-LU-PL")!;
+    const germanDown = (async (u: string) =>
+      u.includes("statnett") ? new Response(JSON.stringify(STATNETT_FLOWS), { status: 200 }) : new Response("busy", { status: 429 })) as unknown as typeof fetch;
+    const second = await flowFeed(now + 5 * 60_000, germanDown);
+    expect(second.partial).toBe(true);
+    expect(second.flows.find((f) => f.id === "DE-LU-PL")).toEqual(seen); // same value, same reading time
+    const muchLater = await flowFeed(seen.at + 7 * 3600_000, germanDown);
+    expect(muchLater.flows.find((f) => f.id === "DE-LU-PL")).toBeUndefined();
   });
   it("gives every link two known zones and a route", async () => {
     const { ZONE_BY_ID } = await import("../src/data/zones");

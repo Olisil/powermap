@@ -83,20 +83,45 @@ export async function finlandPrices(now = Date.now(), fetchImpl: typeof fetch = 
 
 /* ---------- Flows ---------- */
 
+/** The last Germany–Poland reading this instance saw, reused (with its own time) when Energy-Charts does not answer. */
+let lastGermanyPoland: Flow | null = null;
+const REUSE_MS = 6 * 3600_000;
+
+/** One more try after a failure: both services answer most second attempts. */
+async function twice(url: string, fetchImpl: typeof fetch, who: string): Promise<unknown> {
+  try {
+    return await getJson(url, fetchImpl, who);
+  } catch {
+    return getJson(url, fetchImpl, who);
+  }
+}
+
 export async function flowFeed(now = Date.now(), fetchImpl: typeof fetch = fetch): Promise<FlowFeed> {
   const day = marketDate(now);
   const [nordic, germany] = await Promise.allSettled([
-    getJson("https://driftsdata.statnett.no/restapi/PhysicalFlowMap/GetFlow", fetchImpl, "Statnett"),
-    getJson(`https://api.energy-charts.info/cbpf?country=de&start=${addDays(day, -1)}&end=${day}`, fetchImpl, "Energy-Charts"),
+    twice("https://driftsdata.statnett.no/restapi/PhysicalFlowMap/GetFlow", fetchImpl, "Statnett"),
+    twice(`https://api.energy-charts.info/cbpf?country=de&start=${addDays(day, -1)}&end=${day}`, fetchImpl, "Energy-Charts"),
   ]);
   const flows: Flow[] = [];
+  let partial = false;
   if (nordic.status === "fulfilled") flows.push(...parseStatnett(nordic.value as never));
+  else partial = true;
+  let gp: Flow | null = null;
   if (germany.status === "fulfilled") {
-    const f = parseGermanyPoland(germany.value as never);
-    if (f) flows.push(f);
+    try {
+      gp = parseGermanyPoland(germany.value as never);
+    } catch {
+      gp = null;
+    }
   }
+  if (gp) lastGermanyPoland = gp;
+  else {
+    partial = true;
+    if (lastGermanyPoland && now - lastGermanyPoland.at < REUSE_MS) gp = lastGermanyPoland;
+  }
+  if (gp) flows.push(gp);
   if (!flows.length) throw new Error(nordic.status === "rejected" ? String(nordic.reason?.message ?? nordic.reason) : "no flows");
-  return { fetchedAt: now, flows };
+  return partial ? { fetchedAt: now, flows, partial } : { fetchedAt: now, flows };
 }
 
 /** Returns null for anything that is not an API route. */
