@@ -47,6 +47,8 @@ export const STATNETT_FLOWS = [
   flow("DE>SE4", 0), flow("DK1>DE", -1162.903), flow("DK1>NL", -693), flow("DK1>SE3", -314), flow("DK2>DE", -987), flow("DK2>DK1", -96),
   flow("FI>EE", 981), flow("FI>SE1", -1749), flow("FI>SE3", -964), flow("NO1>SE3", 107), flow("NO2>DE", -1247), flow("NO2>DK1", -1582),
   flow("NO3>SE2", 370), flow("NO4>FI", 99), flow("NO4>SE1", 655), flow("NO4>SE2", 176), flow("SE2>SE3", 6404), flow("SE4>DK2", 525), flow("SE4>PL", 503),
+  // The cables to countries outside the zones, as the same feed had them at 09:22Z that day.
+  flow("GB>DK1", 306.4223), flow("LT>SE4", 697.4147), flow("NO2>EN", -892.8156), flow("NO2>NL", -597.4594), flow("PL>LT", 122.84),
 ];
 /** Energy-Charts /cbpf?country=de, last rows of 14 Dec 2026: GW, negative = Germany exports. */
 export const CBPF_DE = {

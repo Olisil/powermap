@@ -13,13 +13,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
-from shapely.geometry import Point, shape
+from shapely.geometry import MultiPoint, Point, shape
 from shapely.ops import nearest_points
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 YEAR = 2026
 MIN_MW = 100
+SOLAR_MW_PER_KM2 = 80
 
 COUNTRY = {"Sweden": "SE", "Norway": "NO", "Denmark": "DK", "Finland": "FI", "Germany": "DE", "Poland": "PL", "Luxembourg": "LU"}
 # zone prefixes a plant of each country may be put in
@@ -114,7 +115,7 @@ def place(names):
     return c.most_common(1)[0][0] if c else None
 
 
-def group_units(df, eps, kind, tech=None, by_name=False):
+def group_units(df, eps, kind, tech=None, by_name=False, margin=0.25):
     """Turbines or panels registered one by one (German register): joined into parks by distance.
 
     Offshore parks stand next to each other, so there the registered park name keeps them apart.
@@ -126,10 +127,28 @@ def group_units(df, eps, kind, tech=None, by_name=False):
     for _, g in df.groupby(keys):
         mw = g.Capacity.sum()
         w = g.Capacity.values
+        hull, km2 = outline(g.lat.values, g.lon.values, margin)
         out.append(dict(name=(g.Name.iloc[0] if by_name else place(g.Name)), kind=kind, mw=float(mw), lat=float(np.average(g.lat, weights=w)), lon=float(np.average(g.lon, weights=w)),
                         cc="DE", n=int(len(g)), year=int(g.DateIn.max()) if g.DateIn.notna().any() else None, first=int(g.DateIn.min()) if g.DateIn.notna().any() else None,
-                        tech=tech, src={"MASTR"}, grouped=True))
+                        tech=tech, src={"MASTR"}, grouped=True, hull=hull, km2=km2))
     return out
+
+
+def outline(lats, lons, margin):
+    """The ground a park covers: the hull round its registered units, with a margin of about half the spacing between them.
+
+    Returns the outline as [lon, lat] points and its area in km2, or (None, None) for fewer than three units.
+    """
+    if len(lats) < 3:
+        return None, None
+    lat0, lon0 = float(np.mean(lats)), float(np.mean(lons))
+    kx, ky = 111.32 * math.cos(math.radians(lat0)), 110.57
+    pts = MultiPoint([((lo - lon0) * kx, (la - lat0) * ky) for la, lo in zip(lats, lons)])
+    shape_km = pts.convex_hull.buffer(margin).simplify(margin / 3)
+    if shape_km.is_empty or shape_km.geom_type != "Polygon":
+        return None, None
+    ring = [[round(lon0 + x / kx, 3), round(lat0 + y / ky, 3)] for x, y in shape_km.exterior.coords]
+    return ring, round(shape_km.area, 1)
 
 
 def sites(df):
@@ -195,7 +214,7 @@ def main(csv):
     de_sun = df[(df.cc == "DE") & (df.kind == "sun")]
     rest = df[~df.index.isin(de_wind.index) & ~df.index.isin(de_sun.index)]
     plants = sites(rest[rest.Capacity >= 5])
-    plants += group_units(de_wind[de_wind.Technology == "Offshore"], 6.0, "wind", "Offshore", by_name=True)
+    plants += group_units(de_wind[de_wind.Technology == "Offshore"], 6.0, "wind", "Offshore", by_name=True, margin=0.5)
     plants += group_units(de_wind[de_wind.Technology != "Offshore"], 0.9, "wind", "Onshore")
     plants += group_units(de_sun, 0.6, "sun", "PV")
 
@@ -218,6 +237,22 @@ def main(csv):
         plants.append(dict(name=r.Name, kind=a["kind"], mw=float(a["mw"]), lat=float(r.lat), lon=float(r.lon), cc=r.cc, n=1,
                            year=None, first=int(r.DateIn) if pd.notna(r.DateIn) else None, tech=None, chp=False, out=None, src=r.src, grouped=False, fixed=True))
 
+    # How much ground a park takes, measured on the German parks whose units are registered one by one.
+    # The medians stand in for the parks elsewhere, where only a point and a capacity are known.
+    def density(rows):
+        v = sorted(r["mw"] / r["km2"] for r in rows if r.get("km2") and r["n"] >= 12 and r["mw"] >= MIN_MW)
+        return v[len(v) // 2] if v else None
+    grouped = [p for p in plants if p.get("grouped")]
+    dens = {"onshore": density([p for p in grouped if p["kind"] == "wind" and p["tech"] != "Offshore"]),
+            "offshore": density([p for p in grouped if p["kind"] == "wind" and p["tech"] == "Offshore"])}
+    print("MW per km2 on German parks:", {k: round(v, 1) for k, v in dens.items()})
+    for p in plants:
+        if p["kind"] not in ("wind", "sun") or p.get("hull"):
+            continue
+        # Solar: about 1.25 hectares per MW for ground-mounted parks, a common planning figure.
+        per_km2 = SOLAR_MW_PER_KM2 if p["kind"] == "sun" else dens["offshore" if p.get("tech") == "Offshore" else "onshore"]
+        p["radius"] = round(math.sqrt(p["mw"] / per_km2 / math.pi), 2)
+
     zones = {re.sub(r"^(SE|NO|DK)_", r"\1", f["properties"]["zoneName"]).replace("DE_LU", "DE-LU"): shape(f["geometry"]).buffer(0) for f in json.load(open(ROOT / "src/data/zones.geo.json"))["features"]}
     out, lost = [], []
     for p in plants:
@@ -234,9 +269,15 @@ def main(csv):
 
 
 def compact(p, i):
-    """[id, name, kind, MW, lat, lon, zone, units, first year, flags]  flags: o offshore, p pumped storage, h heat and power, g grouped from single units, c corrected by hand"""
+    """[id, name, kind, MW, lat, lon, zone, units, first year, flags, area?]  flags: o offshore, p pumped storage, h heat and power, g grouped from single units, c corrected by hand"""
     flags = ("o" if p.get("tech") == "Offshore" else "") + ("p" if p.get("tech") == "Pumped Storage" else "") + ("h" if p.get("chp") else "") + ("g" if p.get("grouped") else "") + ("c" if p.get("fixed") else "")
-    return [i, p["label"], p["kind"], round(p["mw"]), round(p["lat"], 3), round(p["lon"], 3), p["zone"], p["n"], p.get("first"), flags]
+    row = [i, p["label"], p["kind"], round(p["mw"]), round(p["lat"], 3), round(p["lon"], 3), p["zone"], p["n"], p.get("first"), flags]
+    # Wind and solar only: the park's outline from the register, or else the radius in km of a circle of its estimated area.
+    if p.get("hull"):
+        row.append(p["hull"])
+    elif p.get("radius"):
+        row.append(p["radius"])
+    return row
 
 
 if __name__ == "__main__":
@@ -246,7 +287,7 @@ if __name__ == "__main__":
         "version": sys.argv[2] if len(sys.argv) > 2 else "",
         "asOf": f"{YEAR - 1}-12-31",
         "minMW": MIN_MW,
-        "fields": ["id", "name", "kind", "mw", "lat", "lon", "zone", "units", "since", "flags"],
+        "fields": ["id", "name", "kind", "mw", "lat", "lon", "zone", "units", "since", "flags", "area"],
         "plants": [compact(p, i) for i, p in enumerate(ps)],
     }
     (ROOT / "src/data/plants.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

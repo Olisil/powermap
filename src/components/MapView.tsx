@@ -2,6 +2,7 @@ import { select } from "d3-selection";
 import "d3-transition";
 import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isOutside, OUTSIDE } from "../data/links";
 import { ZONE_BY_ID, type Currency, type ZoneId } from "../data/zones";
 import type { Flow } from "../lib/flows";
 import { fmtNum, fmtPrice, unitLabel } from "../lib/format";
@@ -51,7 +52,7 @@ interface Props {
   onPlant: (p: Plant) => void;
 }
 
-const MAX_ZOOM = 8;
+const MAX_ZOOM = 12;
 const COMPASS = { sv: ["N", "NO", "O", "SO", "S", "SV", "V", "NV"], en: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] };
 
 /** Mean of the hours in range; wind direction is averaged as a vector. */
@@ -167,11 +168,24 @@ export function MapView(props: Props) {
           <filter id="zone-glow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation={3.2 * inv} />
           </filter>
+          {/* The neighbouring countries fade out with distance from the zones, so the background has no edge. */}
+          {[["ctx-fill", 1], ["ctx-line", 2.2]].map(([id, f]) => (
+            <radialGradient key={id} id={id as string} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(310 330) scale(385 445)">
+              {[[0.56, 0.125], [0.68, 0.105], [0.78, 0.07], [0.87, 0.036], [0.95, 0.011], [1, 0]].map(([o, a]) => (
+                <stop key={o} offset={o} className="ctx-stop" stopOpacity={Math.min(1, a * (f as number))} />
+              ))}
+            </radialGradient>
+          ))}
+          <radialGradient id="area-soft">
+            <stop offset="0" className="area-stop" stopOpacity="0.5" />
+            <stop offset="0.6" className="area-stop" stopOpacity="0.36" />
+            <stop offset="1" className="area-stop" stopOpacity="0" />
+          </radialGradient>
           {hovered ? <clipPath id="clip-hover"><path d={hovered.d} /></clipPath> : null}
           {chosen ? <clipPath id="clip-selected"><path d={chosen.d} /></clipPath> : null}
         </defs>
         <g transform={`translate(${t.x},${t.y}) scale(${t.k})`} style={{ "--inv": inv } as CSSProperties}>
-          <path className="context" d={CONTEXT_D} aria-hidden />
+          <path className="context" d={CONTEXT_D} fill="url(#ctx-fill)" stroke="url(#ctx-line)" aria-hidden />
           {SHAPES.map((s) => {
             const v = values[s.id];
             const z = ZONE_BY_ID[s.id];
@@ -258,12 +272,14 @@ export function MapView(props: Props) {
             ? LINK_SHAPES.map((ls, i) => {
                 const f = flowById.get(ls.link.id);
                 const mw = f ? Math.round(f.mw) : null;
-                const fromTo = mw != null && mw < 0 ? `${ls.link.b} → ${ls.link.a}` : `${ls.link.a} → ${ls.link.b}`;
+                // An end outside the zones is written out by country: "SE4 → Litauen".
+                const end = isOutside(ls.link.b) ? OUTSIDE[ls.link.b][lang] : ls.link.b;
+                const fromTo = mw != null && mw < 0 ? `${end} → ${ls.link.a}` : `${ls.link.a} → ${end}`;
                 const lines: (string | [string, string])[] =
                   mw == null
-                    ? [`${ls.link.a} – ${ls.link.b}`, flows?.state === "loading" ? tr(lang, "loading") : tr(lang, "flowNone")]
+                    ? [`${ls.link.a} – ${end}`, flows?.state === "loading" ? tr(lang, "loading") : tr(lang, "flowNone")]
                     : mw === 0
-                      ? [`${ls.link.a} – ${ls.link.b}`, [tr(lang, "flowNow"), "0 MW"], `${tr(lang, "measured")} ${clock(f!.at)}`]
+                      ? [`${ls.link.a} – ${end}`, [tr(lang, "flowNow"), "0 MW"], `${tr(lang, "measured")} ${clock(f!.at)}`]
                       : [[fromTo, `${fmtNum(Math.abs(mw), lang)} MW`], `${tr(lang, "measured")} ${clock(f!.at)} · ${f!.source === "statnett" ? "Statnett" : "Energy-Charts"}`];
                 const width = 1.5 + Math.min(2.5, Math.sqrt(Math.abs(mw ?? 0)) / 20);
                 return (

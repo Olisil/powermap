@@ -309,10 +309,21 @@ describe("interconnector flows", () => {
     const muchLater = await flowFeed(seen.at + 7 * 3600_000, germanDown);
     expect(muchLater.flows.find((f) => f.id === "DE-LU-PL")).toBeUndefined();
   });
-  it("gives every link two known zones and a route", async () => {
+  it("reads the cables to countries outside the zones, with Statnett's own names and the right sign", () => {
+    const by = Object.fromEntries(parseStatnett(STATNETT_FLOWS as never).map((f) => [f.id, f.mw]));
+    expect(by["FI-EE"]).toBe(981); // FI>EE as given
+    expect(by["SE4-LT"]).toBeCloseTo(-697.41, 1); // given as LT>SE4: power runs into Sweden
+    expect(by["NO2-GB"]).toBeCloseTo(-892.82, 1); // Great Britain is "EN" in the feed
+    expect(by["DK1-GB"]).toBeCloseTo(-306.42, 1);
+    expect(by["NO2-NL"]).toBeCloseTo(-597.46, 1);
+    expect(by["DK1-NL"]).toBe(-693);
+    expect(by["PL-LT"]).toBe(122.84);
+  });
+  it("gives every link a known zone at one end, a zone or a named country at the other, and a route", async () => {
     const { ZONE_BY_ID } = await import("../src/data/zones");
+    const { OUTSIDE } = await import("../src/data/links");
     for (const l of LINKS) {
-      expect(ZONE_BY_ID[l.a] && ZONE_BY_ID[l.b], l.id).toBeTruthy();
+      expect(ZONE_BY_ID[l.a] && (ZONE_BY_ID[l.b as keyof typeof ZONE_BY_ID] || OUTSIDE[l.b as keyof typeof OUTSIDE]), l.id).toBeTruthy();
       expect(l.route.length).toBeGreaterThanOrEqual(2);
       expect(l.id).toBe(`${l.a}-${l.b}`);
     }

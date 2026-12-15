@@ -3,12 +3,13 @@
  *
  * Nordic links come from Statnett's driftsdata (the feed behind statnett.no's Nordic power
  * flow map): one figure per pair of areas, positive when power runs from `OutAreaElspotId` to
- * `InAreaElspotId`. That sign was checked against the same feed's country balances.
+ * `InAreaElspotId`. That sign was checked against the same feed's country balances. The feed
+ * also has the cables to Estonia, Lithuania, the Netherlands and Great Britain.
  * Germany–Poland is not in that feed and comes from Energy-Charts (Fraunhofer ISE, ENTSO-E
  * data): Germany's physical exchange with each neighbour in GW, negative when Germany exports;
  * it runs a couple of hours behind.
  */
-import { LINKS } from "../data/links";
+import { isOutside, LINKS, OUTSIDE } from "../data/links";
 
 export interface Flow {
   /** Link id from data/links.ts. */
@@ -37,7 +38,8 @@ export interface EnergyChartsCbpf {
   countries: { name: string; data: (number | null)[] }[];
 }
 
-const statnettArea = (zone: string) => (zone === "DE-LU" ? "DE" : zone);
+/** Statnett's names for an area: Germany is "DE"; Great Britain goes by two names. */
+const statnettArea = (area: string): string[] => (area === "DE-LU" ? ["DE"] : isOutside(area) ? OUTSIDE[area].statnett : [area]);
 
 export function parseStatnett(rows: StatnettFlow[]): Flow[] {
   if (!Array.isArray(rows)) throw new Error("unexpected response");
@@ -45,8 +47,8 @@ export function parseStatnett(rows: StatnettFlow[]): Flow[] {
   for (const link of LINKS) {
     const a = statnettArea(link.a);
     const b = statnettArea(link.b);
-    const fwd = rows.find((r) => r.OutAreaElspotId === a && r.InAreaElspotId === b);
-    const rev = rows.find((r) => r.OutAreaElspotId === b && r.InAreaElspotId === a);
+    const fwd = rows.find((r) => a.includes(r.OutAreaElspotId) && b.includes(r.InAreaElspotId));
+    const rev = rows.find((r) => b.includes(r.OutAreaElspotId) && a.includes(r.InAreaElspotId));
     const row = fwd ?? rev;
     if (!row || typeof row.Value !== "number") continue;
     out.push({ id: link.id, mw: fwd ? row.Value : -row.Value, at: row.MeasureDate, source: "statnett" });

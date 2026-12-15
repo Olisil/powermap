@@ -348,12 +348,15 @@ p {
 .map:active {
   cursor: grabbing;
 }
-/* The neighbouring countries: a faint grey, there for bearings and nothing else. */
+/* The neighbouring countries: a faint grey, there for bearings and nothing else. Fill and line both
+   take a gradient that thins out with distance from the zones (MapView), so there is no edge to see. */
+.ctx-stop {
+  stop-color: var(--text-primary);
+}
+.area-stop {
+  stop-color: var(--fam-weather);
+}
 .context {
-  fill: var(--text-primary);
-  fill-opacity: 0.07;
-  stroke: var(--text-primary);
-  stroke-opacity: 0.16;
   stroke-width: 0.75;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -604,6 +607,20 @@ html:not(.dark-mode) .zone-ring.hover {
 .plant.in {
   opacity: 0;
   pointer-events: none;
+}
+/* Wind and solar parks as fields. A soft patch whose size follows the capacity keeps every park
+   readable; under it lies the ground the park really covers, in map units, which outgrows the patch
+   at the closest zooms. */
+.plant-area {
+  pointer-events: none;
+  animation: cluster-in 420ms ease both;
+}
+.plant-area.halo {
+  fill: url(#area-soft);
+}
+.plant-area.extent {
+  fill: var(--fam-weather);
+  fill-opacity: 0.26;
 }
 .plant-box {
   fill: var(--fam);

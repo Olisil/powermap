@@ -157,6 +157,8 @@ const T = {
   plZone: ["Elområde", "Bidding zone"],
   plSince: ["I drift sedan", "In operation since"],
   plSinceShort: ["sedan", "since"],
+  plArea: ["Yta (ur registrets positioner)", "Area (from the register's positions)"],
+  plAreaEst: ["Yta, uppskattad ur effekten", "Area, estimated from the capacity"],
   plChp: ["Kraftvärme: ger också fjärrvärme eller ånga", "Combined heat and power"],
   plGrouped: ["Sammanräknad av enskilda verk i tyska anläggningsregistret", "Added up from single units in the German register"],
   plFixed: ["Status eller effekt rättad för hand mot namngiven källa", "Status or capacity corrected by hand against a named source"],

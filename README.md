@@ -21,7 +21,7 @@ regenerate the icons in `public/` and `index.html` from it.
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 49 tests on the parsers, the price build-up, flows, outages and the plant layer
+    npm test           # 51 tests on the parsers, the price build-up, flows, outages and the plant layer
 
 Node 22+. The dev server answers `/api/*` with the same code as the production worker.
 
@@ -40,7 +40,7 @@ Workers. Don't set `base` in `vite.config.ts`.
    Outages tab, Finland's prices and the flow arrows then say so and the rest keeps working.
 
 No secrets or environment variables are needed. The version in the footer comes from
-`package.json` (`0.3.0` shows as 0.3).
+`package.json` (`0.4.0` shows as 0.4).
 
 ## Where the numbers come from
 
@@ -50,7 +50,7 @@ No secrets or environment variables are needed. The version in the footer comes 
 | Day-ahead prices NO1–NO5 | hvakosterstrommen.no | browser, hourly |
 | Day-ahead prices DK1, DK2, DE-LU, PL | Bundesnetzagentur, SMARD.de (CC BY 4.0), filters 252, 253, 4169, 257 | browser, 15-minute |
 | Day-ahead prices FI | Elering (`dashboard.elering.ee/api/nps/price`) | `src/worker.ts`, 15-minute |
-| Flows, Nordic interconnectors | Statnett driftsdata (`PhysicalFlowMap/GetFlow`) | `src/worker.ts`, kept 2 min |
+| Flows, Nordic interconnectors and the cables to Estonia, Lithuania, the Netherlands and Great Britain | Statnett driftsdata (`PhysicalFlowMap/GetFlow`) | `src/worker.ts`, kept 2 min |
 | Flow Germany–Poland | Energy-Charts (`cbpf?country=de`, ENTSO-E data), a couple of hours behind; asked twice, and the last reading (up to 6 h old) is reused when it does not answer | `src/worker.ts` |
 | Wind and sun layers | Open-Meteo, hourly, a grid of about 100 points | browser, when a layer is on |
 | Exchange rates | ECB reference rates via frankfurter.dev | browser |
@@ -120,6 +120,12 @@ therefore checked one site at a time and corrected where a source was found; gas
 are as the table has them. Capacities are mostly gross. This is the least certain data in the
 app: it is a picture of what is installed, as of the end of 2025.
 
+Wind and solar parks also carry the ground they cover. For German parks it is the hull round the
+registered units; for the others it is a circle of the area estimated from the capacity, at the
+median density of the German parks (13 MW per km2 onshore, 7 offshore) or 80 MW per km2 for solar.
+On the map this true extent lies under a soft field whose size follows the capacity, because most
+parks are smaller than their own symbol until the closest zooms.
+
 Colours (`--fam-*` in `styles.css`): turquoise for coal, a muted teal for other thermal plants,
 the darker blue for nuclear and hydro, the light blue for wind and sun. Each pair was checked for
 colour-vision deficiency and for plain difference on both page surfaces; the muted teal and the
@@ -152,9 +158,9 @@ both are fields the visitor can overwrite, stored in their browser.
 - German and Polish plant outages (on ENTSO-E, not on Nord Pool UMM) and Swedish and Finnish
   reservoir levels per zone. They need an ENTSO-E API token, which is free on request; with one
   they can be added as another route in `src/server/api.ts`.
-- Interconnectors to countries outside the map (NL, GB, the Baltics and others), interconnector
-  outages, and measured wind and solar generation: the wind and sun layers are weather
-  forecasts.
+- Germany's and Poland's land borders to the continent (NL, BE, FR, CH, AT, CZ, SK, UA), flows between
+  zones inside one country (Statnett's feed has them), interconnector outages, and measured wind and
+  solar generation: the wind and sun layers are weather forecasts.
 - Futures prices (Nasdaq, EEX): licensed data.
 - Luxembourg's own taxes; the DE-LU breakdown is Germany's.
 
@@ -164,7 +170,8 @@ both are fields the visitor can overwrite, stored in their browser.
   footer). Open-Meteo's free tier is for non-commercial use. Nord Pool's terms for
   redistributing UMM data should be read before the page is promoted widely.
 - The Swedish zone borders in the map source were redrawn by hand and are approximate.
-  Bornholm is missing. Interconnector routes are schematic lines between the landing points.
+  Bornholm was added to DK2 from Natural Earth. Interconnector routes are schematic lines between the
+  landing points.
 - The colour scale ends at the 97th percentile when a few prices are far above the rest (shown
   as "700+"), so one zone's price spike does not flatten the others.
 - Flows always show the present, whatever time the slider is on; the wind and sun layers follow

@@ -51,6 +51,21 @@ describe("power plants: the data", () => {
     expect(zone("Vianden")).toBe("DE-LU");
     expect(zone("Bełchatów")).toBe("PL");
   });
+  it("gives wind and solar parks the ground they cover, and nothing else", () => {
+    for (const p of PLANTS) {
+      if (p.kind === "wind" || p.kind === "sun") {
+        expect(p.area, p.name ?? "").toBeTruthy();
+        expect(p.area!.km2).toBeGreaterThan(0.5);
+        expect(p.area!.km2).toBeLessThan(400);
+        expect(p.area!.d.startsWith("M")).toBe(true);
+      } else expect(p.area).toBeNull();
+    }
+    // Parks added up from registered units carry a measured outline; the others a circle from their capacity.
+    expect(PLANTS.filter((p) => p.area?.measured).every((p) => p.grouped)).toBe(true);
+    const markbygden = PLANTS.find((p) => p.name === "Markbygden")!;
+    expect(markbygden.area!.measured).toBe(false);
+    expect(markbygden.area!.km2).toBeCloseTo(Math.PI * 5.08 ** 2, 0);
+  });
   it("adds each zone up to its plants", () => {
     for (const z of ZONES) {
       const mix = ZONE_MIX[z.id];
@@ -68,7 +83,7 @@ describe("power plants: what is drawn at each zoom", () => {
     expect(stepOf(1)).toBe(-1);
     expect(stepOf(ZOOM_STEPS[0] - 0.01)).toBe(-1);
     expect(stepOf(ZOOM_STEPS[0])).toBe(0);
-    expect(stepOf(8)).toBe(ZOOM_STEPS.length - 1);
+    expect(stepOf(12)).toBe(ZOOM_STEPS.length - 1);
   });
   it("gathers every plant in its zone's box when zoomed out", () => {
     const lay = placed(-1);

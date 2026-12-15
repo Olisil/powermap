@@ -47,20 +47,45 @@ export interface Plant {
   y: number;
   /** Side of the box in screen pixels: three steps by capacity. */
   size: number;
+  /** Wind and solar parks: the ground they cover, drawn when zoomed in. */
+  area: PlantArea | null;
+}
+export interface PlantArea {
+  km2: number;
+  /** True when it is the outline round the registered units; false when it is a circle of the area estimated from the capacity. */
+  measured: boolean;
+  /** SVG path relative to the plant's own point, in map units. */
+  d: string;
 }
 
-type Row = [number, string | null, Kind, number, number, number, ZoneId, number, number | null, string];
+type Row = [number, string | null, Kind, number, number, number, ZoneId, number, number | null, string, (number | [number, number][])?];
 const file = raw as unknown as { source: string; version: string; asOf: string; minMW: number; plants: Row[] };
 
 export const PLANT_META = { source: file.source, version: file.version, asOf: file.asOf, minMW: file.minMW };
 export const sizeOf = (mw: number) => (mw >= 1000 ? 20 : mw >= 300 ? 16 : 13);
 
-export const PLANTS: Plant[] = file.plants.map(([id, name, kind, mw, lat, lon, zone, units, since, flags]) => {
+function areaOf(raw: Row[10], lon: number, lat: number, x: number, y: number): PlantArea | null {
+  if (raw == null) return null;
+  if (typeof raw === "number") {
+    // A circle: the radius in km becomes map units with the scale at the plant's own latitude.
+    const [, y1] = project([lon, lat + 0.1]);
+    const r = (raw * Math.abs(y1 - y)) / 11.06;
+    return { km2: Math.PI * raw * raw, measured: false, d: `M${r.toFixed(3)} 0A${r.toFixed(3)} ${r.toFixed(3)} 0 1 1 ${(-r).toFixed(3)} 0A${r.toFixed(3)} ${r.toFixed(3)} 0 1 1 ${r.toFixed(3)} 0Z` };
+  }
+  const kx = 111.32 * Math.cos((lat * Math.PI) / 180), ky = 110.57;
+  let twice = 0;
+  for (let i = 0; i < raw.length - 1; i++) twice += raw[i][0] * kx * raw[i + 1][1] * ky - raw[i + 1][0] * kx * raw[i][1] * ky;
+  const pts = raw.map((c) => project(c)).map(([px, py]) => `${(px - x).toFixed(2)} ${(py - y).toFixed(2)}`);
+  return { km2: Math.abs(twice) / 2, measured: true, d: `M${pts.join("L")}Z` };
+}
+
+export const PLANTS: Plant[] = file.plants.map(([id, name, kind, mw, lat, lon, zone, units, since, flags, area]) => {
   const [x, y] = project([lon, lat]);
   return {
     id, name, kind, family: FAMILY_OF[kind], mw, lat, lon, zone, units, since,
     offshore: flags.includes("o"), pumped: flags.includes("p"), chp: flags.includes("h"), grouped: flags.includes("g"), fixed: flags.includes("c"),
     x, y, size: sizeOf(mw),
+    area: areaOf(area, lon, lat, x, y),
   };
 });
 
@@ -94,7 +119,7 @@ export const ZONE_MIX = Object.fromEntries(ZONES.map((z) => [z.id, mixOf(plantsO
  * Zoom steps. Below the first, the plants are gathered in their zone's box as a bar. From there on they
  * stand on the map; where they would overlap they are gathered round the largest one of the group.
  */
-export const ZOOM_STEPS = [1.45, 1.9, 2.5, 3.3, 4.4, 5.8, 7.5];
+export const ZOOM_STEPS = [1.45, 1.9, 2.5, 3.3, 4.4, 5.8, 7.5, 10];
 /** -1 while the plants are gathered in the zone boxes. */
 export const stepOf = (k: number): number => {
   let s = -1;
@@ -103,6 +128,8 @@ export const stepOf = (k: number): number => {
 };
 /** Names are written out from this step on. */
 export const LABEL_STEP = 2;
+/** The ground wind and solar parks cover is drawn from this step on. */
+export const AREA_STEP = 3;
 
 export interface Cluster {
   /** The largest member: the group sits on its site and keeps its place while the map is zoomed. */
@@ -125,7 +152,7 @@ export interface Placed {
 }
 
 /** Screen pixels between two boxes before they are gathered. Wider at the first steps, so the map opens up gradually. */
-const REACH = [40, 31, 25, 21, 18, 17, 17];
+const REACH = [40, 31, 25, 21, 18, 17, 17, 17];
 /** Width of a group's box: the count over a bar of the colours. */
 export const clusterWidth = (n: number) => Math.max(22, 12 + String(n).length * 6.6);
 const zoneSpot = new Map<ZoneId, [number, number]>(SHAPES.map((s) => [s.id, s.label]));

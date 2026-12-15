@@ -2,7 +2,7 @@ import { memo } from "react";
 import { fmtNum } from "../lib/format";
 import type { TipState } from "../lib/hooks";
 import { tr, type Key, type Lang } from "../lib/i18n";
-import { clusterWidth, FAMILIES, GLYPH_OF, labelWidth, placed, PLANT_META, PLANTS, type Cluster, type Family, type Glyph, type Kind, type Plant } from "../lib/plants";
+import { AREA_STEP, clusterWidth, FAMILIES, GLYPH_OF, labelWidth, placed, PLANT_META, PLANTS, type Cluster, type Family, type Glyph, type Kind, type Plant } from "../lib/plants";
 
 /* ---------- Symbols: drawn in a box of about 9 units round the origin ---------- */
 
@@ -69,6 +69,7 @@ export function plantTip(p: Plant, lang: Lang): Lines {
   const type = [kindName(p, lang), unitsText(p, lang)].filter(Boolean).join(" · ");
   const lines: Lines = [type, [tr(lang, "plInstalled"), `${fmtNum(p.mw, lang)} MW`], [tr(lang, "plZone"), p.zone]];
   if (p.since) lines.push([tr(lang, "plSince"), String(p.since)]);
+  if (p.area) lines.push([tr(lang, p.area.measured ? "plArea" : "plAreaEst"), `${p.area.measured ? "" : "≈ "}${fmtNum(p.area.km2, lang, p.area.km2 < 10 ? 1 : 0)} km²`]);
   if (p.chp) lines.push(tr(lang, "plChp"));
   if (p.grouped) lines.push(tr(lang, "plGrouped"));
   if (p.fixed) lines.push(tr(lang, "plFixed"));
@@ -122,7 +123,9 @@ export const PlantLayer = memo(function PlantLayer({ step, lang, show, hide, onP
             onPointerLeave={out ? hide : undefined}
             onClick={out ? () => (group ? onCluster(group) : onPlant(p)) : undefined}
           >
+            {out && p.area && step >= AREA_STEP ? <path className="plant-area extent" d={p.area.d} /> : null}
             <g className="inv">
+              {out && p.area && step >= AREA_STEP ? <circle className="plant-area halo" r={s / 2 + 5 + Math.sqrt(p.mw) / 3.2} /> : null}
               {named ? (
                 <g className="plant-tag">
                   <rect x={s / 2 - 3} y={-8} width={tagW + 3} height={16} rx={3} />
