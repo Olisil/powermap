@@ -100,20 +100,16 @@ p {
   display: flex;
   flex-direction: column;
 }
-/* Header: the shared Nassau app header (header.css). The logo is a placeholder: symbol plus the
-   name set in the heading face, until PowerMap gets its own logo file like the other apps. */
+/* Header: the shared Nassau app header (header.css). The logo is 25 px high like the other apps'
+   and keeps the signal green in light and dark mode. */
 .app-logo {
-  align-items: center;
-  gap: 10px;
-  color: var(--persist-text-bright);
+  overflow: hidden;
+  color: var(--persist-signal-green);
   text-decoration: none;
 }
-.app-wordmark {
-  font-family: var(--headings);
-  font-size: 24px;
-  line-height: 25px;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
+.app-logo-art {
+  display: block;
+  flex: none;
 }
 .breadcrumb .crumb-current {
   font-weight: 400;
@@ -1428,9 +1424,10 @@ html:not(.dark-mode) .zone-ring.hover {
   }
 }
 @media (max-width: 479px) {
-  /* Phones: the symbol alone stands for the app, so the links and switches fit on one row. */
-  .app-wordmark {
-    display: none;
+  /* Phones: the symbol alone stands for the app, so the links and switches fit on one row. The
+     logo keeps its size and the link shows only its first 25 px. */
+  .app-logo {
+    width: 25px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

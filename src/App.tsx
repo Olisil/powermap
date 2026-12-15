@@ -15,16 +15,8 @@ import type { Plant } from "./lib/plants";
 import { makeScale } from "./lib/scale";
 import { formatDate } from "./lib/time";
 import { HeaderNav } from "./components/HeaderNav";
+import { Logo } from "./components/Logo";
 import { ThemeToggle } from "./theme";
-
-/** Placeholder symbol until PowerMap has its own logo file: a bolt on the signal-green tile. */
-function AppMark() {
-  return (
-    <svg className="app-mark" viewBox="0 0 68 68" width="25" height="25" aria-hidden focusable="false">
-      <path fill="#BAD70A" fillRule="evenodd" d="M0 0h68v68H0z M39 9 17 39h15l-3 20 22-30H36z" />
-    </svg>
-  );
-}
 
 const CURRENCIES: Currency[] = ["SEK", "NOK", "DKK", "EUR", "PLN"];
 const DEFAULT_MAP: MapLayers = { plants: true, links: true, wind: false, sun: false };
@@ -125,8 +117,7 @@ export default function App() {
       <header className="topbar app-header home-header">
         <div className="app-header-start">
           <a className="app-logo" href="#" aria-label="PowerMap" onClick={(e) => { e.preventDefault(); selectZone(null); }}>
-            <AppMark />
-            <span className="app-wordmark">PowerMap</span>
+            <Logo />
           </a>
           <nav className="breadcrumb hide-narrow" aria-label="Breadcrumb">
             <span className="crumb-current">{tr(lang, "tagline")}</span>
