@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { ZONE_BY_ID, type Currency, type ZoneId } from "../data/zones";
 import type { Flow } from "../lib/flows";
 import { fmtNum, fmtPrice, unitLabel } from "../lib/format";
-import { GRID, LINK_SHAPES, MAP_H, MAP_W, SHAPES } from "../lib/geo";
+import { CONTEXT_D, GRID, LINK_SHAPES, MAP_H, MAP_W, SHAPES } from "../lib/geo";
 import { useTip, type Loadable } from "../lib/hooks";
 import { tr, type Key, type Lang } from "../lib/i18n";
 import type { FlowResult, WeatherGrid } from "../lib/outlook";
@@ -135,6 +135,8 @@ export function MapView(props: Props) {
   }, [flows]);
   const weather = grid?.state === "ok" ? grid.data : null;
   const inv = 1 / t.k;
+  // Flow arrows: smaller on the whole map, full size from about twice the zoom.
+  const arrow = Math.min(1, 0.68 + 0.32 * (t.k - 1));
   const shapeOf = (id: ZoneId | null) => (id ? SHAPES.find((s) => s.id === id) : undefined);
   const hovered = hover && hover !== selected ? shapeOf(hover) : undefined;
   const chosen = shapeOf(selected);
@@ -169,6 +171,7 @@ export function MapView(props: Props) {
           {chosen ? <clipPath id="clip-selected"><path d={chosen.d} /></clipPath> : null}
         </defs>
         <g transform={`translate(${t.x},${t.y}) scale(${t.k})`} style={{ "--inv": inv } as CSSProperties}>
+          <path className="context" d={CONTEXT_D} aria-hidden />
           {SHAPES.map((s) => {
             const v = values[s.id];
             const z = ZONE_BY_ID[s.id];
@@ -252,7 +255,7 @@ export function MapView(props: Props) {
             : null}
 
           {layers.links
-            ? LINK_SHAPES.map((ls) => {
+            ? LINK_SHAPES.map((ls, i) => {
                 const f = flowById.get(ls.link.id);
                 const mw = f ? Math.round(f.mw) : null;
                 const fromTo = mw != null && mw < 0 ? `${ls.link.b} → ${ls.link.a}` : `${ls.link.a} → ${ls.link.b}`;
@@ -269,8 +272,8 @@ export function MapView(props: Props) {
                     <path className="link-line" d={ls.d} style={{ strokeWidth: width }} />
                     <path className="link-hit" d={ls.d} />
                     {mw ? (
-                      <g transform={`translate(${ls.mid[0]},${ls.mid[1]}) scale(${inv}) rotate(${ls.angle + (mw < 0 ? 180 : 0)})`}>
-                        <path className="link-arrow" d="M7.5 0L-5.5 -6.5L-2.5 0L-5.5 6.5Z" />
+                      <g transform={`translate(${ls.mid[0]},${ls.mid[1]}) scale(${inv * arrow}) rotate(${ls.angle + (mw < 0 ? 180 : 0)})`}>
+                        <path className="link-arrow live" style={{ animationDelay: `${-(i % 5) * 0.52}s` }} d="M7.5 0L-5.5 -6.5L-2.5 0L-5.5 6.5Z" />
                       </g>
                     ) : null}
                     {mw && t.k >= 1.8 ? (
@@ -336,19 +339,19 @@ export function MapView(props: Props) {
 
       <div className="map-legend">
         {legend}
-        {layers.plants ? (
-          <div className="legend-lines plants-key">
-            {LEGEND_TILES.map(([f, kinds]) => (
-              <div className="legend-line" key={f}>
-                <span className="tiles">{kinds.map((k) => <PlantTile key={k} kind={k} family={f} size={14} />)}</span>
-                {tr(lang, `fam_${f}` as Key)}
-              </div>
-            ))}
-            <div className="legend-line muted">{fmtNum(PLANT_META.minMW, lang)} MW {tr(lang, "prAndUp")}{step === -1 ? ` · ${tr(lang, "plZoomIn")}` : ""}</div>
-          </div>
-        ) : null}
-        {layers.links || layers.wind || layers.sun ? (
+        {layers.plants || layers.links || layers.wind || layers.sun ? (
           <div className="legend-lines">
+            {layers.plants ? (
+              <>
+                {LEGEND_TILES.map(([f, kinds]) => (
+                  <div className="legend-line" key={f}>
+                    <span className="tiles">{kinds.map((k) => <PlantTile key={k} kind={k} family={f} size={14} />)}</span>
+                    {tr(lang, `fam_${f}` as Key)}
+                  </div>
+                ))}
+                <div className="legend-line">≥ {fmtNum(PLANT_META.minMW, lang)} MW{step === -1 ? ` · ${tr(lang, "plZoomIn")}` : ""}</div>
+              </>
+            ) : null}
             {layers.links ? (
               <div className="legend-line">
                 <svg width="34" height="12" viewBox="0 0 34 12" aria-hidden><path className="link-line" d="M1 6H33" style={{ strokeWidth: 2 }} /><path className="link-arrow" d="M23.5 6L10.5 -0.5L13.5 6L10.5 12.5Z" /></svg>

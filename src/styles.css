@@ -348,6 +348,17 @@ p {
 .map:active {
   cursor: grabbing;
 }
+/* The neighbouring countries: a faint grey, there for bearings and nothing else. */
+.context {
+  fill: var(--text-primary);
+  fill-opacity: 0.07;
+  stroke: var(--text-primary);
+  stroke-opacity: 0.16;
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
 .zone {
   stroke: var(--bg-page);
   stroke-width: 1.25;
@@ -422,6 +433,14 @@ html:not(.dark-mode) .zone-ring.hover {
   stroke-width: 1.5;
   stroke-linejoin: round;
   paint-order: stroke;
+}
+/* An arrow with a flow breathes slowly, so it reads as live. The links take turns rather than beat as one. */
+.link-arrow.live {
+  animation: arrow-breathe 2.6s ease-in-out infinite alternate;
+}
+@keyframes arrow-breathe {
+  from { transform: scale(0.9); }
+  to { transform: scale(1.16); }
 }
 .link-label {
   font-family: var(--font-body);
@@ -691,9 +710,6 @@ html:not(.dark-mode) .zone-ring.hover {
 }
 .layer-key.layer-plants {
   border-radius: 3px;
-}
-.plants-key {
-  margin-top: 2px;
 }
 
 /* ---------- producers in the panel ---------- */
@@ -1403,5 +1419,6 @@ html:not(.dark-mode) .zone-ring.hover {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }

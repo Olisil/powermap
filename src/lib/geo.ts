@@ -1,5 +1,6 @@
 import { geoArea, geoConicConformal, geoContains, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import context from "../data/context.geo.json";
 import raw from "../data/zones.geo.json";
 import { LINKS, type Link } from "../data/links";
 import { ZONES, type ZoneId } from "../data/zones";
@@ -26,9 +27,18 @@ const collection: FeatureCollection<Polygon | MultiPolygon, { zoneName: string }
 
 const projection = geoConicConformal().parallels([50, 68]).rotate([-17, 0])
   // Room is left at the top for the layer switches and at the bottom for the legend.
-  .fitExtent([[8, 40], [MAP_W - 8, MAP_H - 84]], collection);
+  .fitExtent([[8, 40], [MAP_W - 8, MAP_H - 102]], collection);
 const path = geoPath(projection);
 export const project = (lonLat: [number, number]) => projection(lonLat) as [number, number];
+
+/**
+ * The countries round the zones, for bearings only: Natural Earth 1:50m (public domain, via world-atlas),
+ * cut to the map's area and simplified. The seven countries the zones cover are left out, so the two
+ * sets of coastlines never show side by side.
+ */
+export const CONTEXT_D: string = (context as unknown as FeatureCollection<Polygon | MultiPolygon, { zoneName: string }>).features
+  .map((f) => path(rewind(f)) ?? "")
+  .join("");
 
 export interface ZoneShape {
   id: ZoneId;

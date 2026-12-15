@@ -169,6 +169,8 @@ both are fields the visitor can overwrite, stored in their browser.
   as "700+"), so one zone's price spike does not flatten the others.
 - Flows always show the present, whatever time the slider is on; the wind and sun layers follow
   the slider.
+- An arrow on a link with a flow changes size slowly, to show that it is live; with reduced motion
+  set in the system it stands still.
 - The plant layer shows installed capacity, not output. Measured output per plant, and outages
   marked on the plants, would need ENTSO-E's API.
 - A plant close to a zone border can land in the neighbouring zone, because the map's zone shapes
@@ -180,6 +182,8 @@ both are fields the visitor can overwrite, stored in their browser.
 - `src/data/zones.ts`, `src/data/tariffs.ts`, `src/data/zones.geo.json`: zones, rates, map
 - `src/data/links.ts`: the interconnectors; `src/lib/flows.ts`: their live flows
 - `src/data/plants.json`, `tools/plants/`: the power plants and the script that builds them
+- `src/data/context.geo.json`, `tools/basemap/`: the neighbouring countries drawn in grey (Natural Earth,
+  public domain), for bearings only
 - `src/lib/plants.ts`: families, zone totals and what is drawn at each zoom step;
   `src/components/PlantLayer.tsx`, `Producers.tsx`: the map layer and the panel tab
 - `src/components/Splitter.tsx`: the draggable edge between map and panel
