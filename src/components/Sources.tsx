@@ -23,6 +23,8 @@ const TEXT = {
     outagesBody: "Nord Pool REMIT UMM, den kanal där producenter enligt EU-förordningen REMIT måste offentliggöra otillgänglig kapacitet. Aktiva meddelanden upp till tre år framåt. Samma händelse som både producenten och stamnätsoperatörerna publicerat räknas en gång. Tyskland–Luxemburg och Polen ingår inte.",
     flows: "Förbindelser",
     flowsBody: "Fysiskt kraftflöde på de största utlandsförbindelserna. Nordiska förbindelser från Statnetts driftsdata, uppdaterat varannan minut. Tyskland–Polen från Energy-Charts (Fraunhofer ISE, data från ENTSO-E), som ligger ett par timmar efter. Linjerna är schematiskt dragna mellan anslutningspunkterna. Flödet visas alltid för nuläget, oavsett vald tid.",
+    plants: "Kraftverk",
+    plantsBody: "Anläggningar på 100 MW och uppåt som var i drift vid utgången av 2025, ur den öppna sammanställningen powerplantmatching (PyPSA, CC BY 4.0). Den väger samman ENTSO-E:s anläggningslista, Global Energy Monitors register, det tyska Marktstammdatenregister, JRC:s vattenkraftsdatabas och Beyond Fossil Fuels. Block på samma plats är hopslagna till en anläggning. Tysk vind- och solkraft registreras verk för verk och är här sammanräknad till parker. Kärnkraft och kol är granskade för hand; rättningarna står med källa i appens källkod. Gas, olja och biobränsle visas som sammanställningen anger dem. Batterier ingår inte. Effekten är installerad effekt, inte aktuell produktion.",
     water: "Vattenmagasin",
     waterBody: "NVE:s magasinstatistikk per norskt elområde, veckovis, med lägsta, median och högsta för samma vecka under NVE:s referensperiod.",
     weather: "Väder",
@@ -44,6 +46,8 @@ const TEXT = {
     outagesBody: "Nord Pool REMIT UMM, the channel where producers must disclose unavailable capacity under the EU's REMIT regulation. Active messages up to three years ahead. An event published by both the producer and the grid operators is counted once. Germany–Luxembourg and Poland are not covered.",
     flows: "Interconnectors",
     flowsBody: "Physical power flow on the main cross-border links. Nordic links from Statnett's operational data, refreshed every two minutes. Germany–Poland from Energy-Charts (Fraunhofer ISE, ENTSO-E data), which runs a couple of hours behind. The lines are drawn schematically between the landing points. The flow always shows the present, whatever time is selected.",
+    plants: "Power plants",
+    plantsBody: "Plants of 100 MW and up that were in operation at the end of 2025, from the open compilation powerplantmatching (PyPSA, CC BY 4.0). It merges ENTSO-E's unit list, Global Energy Monitor's trackers, the German Marktstammdatenregister, the JRC hydro database and Beyond Fossil Fuels. Units on one site are joined into one plant. German wind and solar are registered unit by unit and are added up into parks here. Nuclear and coal were checked by hand; the corrections are in the app's source code with their sources. Gas, oil and biomass are shown as the compilation has them. Batteries are left out. The figure is installed capacity, not current output.",
     water: "Hydro reservoirs",
     waterBody: "NVE reservoir statistics per Norwegian price area, weekly, with the minimum, median and maximum for the same week over NVE's reference period.",
     weather: "Weather",
@@ -90,6 +94,7 @@ export function Sources({ lang, prices, fx, onClose }: Props) {
         <h3>{s.parts}</h3><p>{s.partsBody}</p>
         <h3>{s.outages}</h3><p>{s.outagesBody} {link("https://umm.nordpoolgroup.com/", "umm.nordpoolgroup.com")}</p>
         <h3>{s.flows}</h3><p>{s.flowsBody} {link("https://www.statnett.no/", "statnett.no")} · {link("https://www.energy-charts.info/", "energy-charts.info")}</p>
+        <h3>{s.plants}</h3><p>{s.plantsBody} {link("https://github.com/PyPSA/powerplantmatching", "powerplantmatching")}</p>
         <h3>{s.water}</h3><p>{s.waterBody} {link("https://www.nve.no/energi/analyser-og-statistikk/om-magasinstatistikken/", "nve.no")}</p>
         <h3>{s.weather}</h3><p>{s.weatherBody} {link("https://open-meteo.com/", "open-meteo.com")}</p>
         <h3>{s.map}</h3><p>{s.mapBody} {link("https://github.com/EnergieID/entsoe-py", "entsoe-py")}</p>

@@ -1,0 +1,138 @@
+{
+  "note": "Hand-made changes to the powerplantmatching table. Every entry says why and where the figure is from. Checked 15 December 2026.",
+  "set": [
+    {
+      "match": "Neurath",
+      "kind": "lignite",
+      "mw": 2200,
+      "units": 2,
+      "why": "Only blocks F and G (BoA 2 and 3, 1,100 MW each) remain; A to E closed 2021 to 2024. Umweltbundesamt, table of lignite plants under the coal exit law (17 Dec 2024); RWE press release 26 Mar 2024."
+    },
+    {
+      "match": "Niederaussem",
+      "kind": "lignite",
+      "mw": 2389,
+      "units": 3,
+      "why": "Blocks G (687), H (690) and K (1,012) remain. Umweltbundesamt table (17 Dec 2024); RWE press release 26 Mar 2024."
+    },
+    {
+      "match": "Weissweiler",
+      "kind": "lignite",
+      "mw": 1399,
+      "units": 2,
+      "why": "Blocks G (703) and H (696) remain; F closed 1 Jan 2025. Umweltbundesamt table; RWE press release 2 Jan 2025."
+    },
+    {
+      "match": "Janschwalde",
+      "kind": "lignite",
+      "mw": 2140,
+      "units": 4,
+      "why": "Blocks A to D (535 MW each); E and F closed 2024. Block A has been in staged shutdown since the end of 2025. Umweltbundesamt table (17 Dec 2024)."
+    },
+    {
+      "match": "Belchatow Phase",
+      "kind": "lignite",
+      "mw": 5102,
+      "why": "Installed capacity per the list of power stations in Poland (Wikipedia, read 15 Dec 2026); the table sums units that have closed."
+    },
+    {
+      "match": "Kozienice",
+      "kind": "coal",
+      "mw": 4016,
+      "why": "Blocks 1 to 10 plus block 11 (1,075 MW), which the table lists a second time as lignite. List of power stations in Poland (Wikipedia)."
+    },
+    {
+      "match": "Rybnik",
+      "kind": "coal",
+      "mw": 900,
+      "units": 4,
+      "why": "Four 225 MW blocks (5 to 8) remain and close between late 2026 and 2028 (GlobEnergia, 2026); blocks 1 to 4 are closed."
+    },
+    {
+      "match": "Lagisza",
+      "kind": "coal",
+      "mw": 460,
+      "units": 1,
+      "why": "Only block 10 (460 MW) remains (Forum Energii, 2025 review of the Polish unit fleet)."
+    },
+    {
+      "match": "Nordjylland",
+      "kind": "coal",
+      "mw": 411,
+      "units": 1,
+      "why": "Only unit 3 (411 MW) remains; coal use ends in 2028 (Global Energy Monitor wiki; Danish Environmental Protection Agency, 2024)."
+    },
+    {
+      "match": "Meri Pori",
+      "kind": "coal",
+      "mw": 565,
+      "units": 1,
+      "why": "565 MW (Fortum). In the emergency reserve to the end of 2026; closes for good on 1 March 2027 (Fortum press release 24 Jun 2026)."
+    }
+  ],
+  "add": [
+    {
+      "from": "Opole",
+      "kind": "coal",
+      "mw": 3342,
+      "why": "Operating; the table gives it a closing year of 2020 by mistake. List of power stations in Poland (Wikipedia); in the news as operating in autumn 2026 (GlobEnergia)."
+    },
+    {
+      "from": "Turow",
+      "kind": "lignite",
+      "mw": 1950,
+      "why": "Operating; the table gives it a closing year of 2013 by mistake. List of power stations in Poland (Wikipedia)."
+    },
+    {
+      "from": "Polaniec",
+      "kind": "coal",
+      "mw": 1575,
+      "why": "Operating; the table gives it a closing year of 2011 by mistake. 1,800 MW in all (Wikipedia), of which 225 MW is the biomass unit shown separately."
+    },
+    {
+      "from": "Ostroleka Phase",
+      "kind": "coal",
+      "mw": 681,
+      "why": "Ostroleka B, three 200 MW class blocks, is in the Polish unit fleet reviewed for 2025 (Forum Energii); the table gives it a closing year of 2015 by mistake."
+    },
+    {
+      "from": "Trianel Kohlekraftwerk Lunen",
+      "kind": "coal",
+      "mw": 746,
+      "why": "Operating; the owner expects closure by 2031 (Industriemagazin, 2025; annual report 2025). The table gives it a closing year of 2018 by mistake."
+    },
+    {
+      "from": "Wilhelmshaven On",
+      "kind": "coal",
+      "mw": 757,
+      "why": "The Onyx plant (757 MW) is on the Bundesnetzagentur's July 2026 list of hard coal plants; the table gives it a closing year of 2021 by mistake."
+    }
+  ],
+  "drop": [
+    {
+      "match": "Haapavesi",
+      "kind": "lignite",
+      "why": "A peat plant filed as lignite, and no current source for it."
+    },
+    {
+      "match": "Kozienice",
+      "kind": "lignite",
+      "why": "Block 11 of Kozienice, which burns hard coal; counted in the hard coal entry."
+    },
+    {
+      "match": "Psw Vianden Luxembourg",
+      "kind": "hydro",
+      "why": "Vianden listed twice."
+    },
+    {
+      "match": "Pohjoinen Wind Farm",
+      "kind": "wind",
+      "why": "Could not be identified."
+    },
+    {
+      "match": "Stenungsund",
+      "kind": "oil",
+      "why": "Mothballed and outside the power reserve; the owner is studying its future (Dagens PS; Vattenfall)."
+    }
+  ]
+}

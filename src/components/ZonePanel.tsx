@@ -10,11 +10,13 @@ import { Breakdown } from "./Breakdown";
 import { Outages } from "./Outages";
 import { Outlook } from "./Outlook";
 import { PriceChart } from "./PriceChart";
+import { Producers } from "./Producers";
 
-export type Tab = "price" | "parts" | "outages" | "outlook";
+export type Tab = "price" | "parts" | "plants" | "outages" | "outlook";
 const TABS: { id: Tab; key: Key }[] = [
   { id: "price", key: "tabPrice" },
   { id: "parts", key: "tabParts" },
+  { id: "plants", key: "tabPlants" },
   { id: "outages", key: "tabOutages" },
   { id: "outlook", key: "tabOutlook" },
 ];
@@ -95,6 +97,7 @@ export function ZonePanel({ zone, data, view, sel, onSel, scale, dark, lang, now
         {tab === "parts" ? (
           <Breakdown zone={zone} b={home} layers={layers} settings={settings} onSettings={onSettings} onReset={() => onSettings(defaultSettings(zone.id))} lang={lang} when={when} converted={converted} />
         ) : null}
+        {tab === "plants" ? <Producers zone={zone} lang={lang} /> : null}
         {tab === "outages" ? <Outages zone={zone} result={outages} now={now} lang={lang} /> : null}
         {tab === "outlook" ? <Outlook zone={zone} lang={lang} currency={currency} todayAvg={dayAvg(0)} tomorrowAvg={dayAvg(1)} reservoirs={data.reservoirs} weather={data.weather} /> : null}
       </div>

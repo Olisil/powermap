@@ -17,6 +17,17 @@
   --c6: #008a17;
   --warn-bg: #f3d9a4;
   --warn-text: #5a3d00;
+  /* Producers: one blue-green family, as asked for. Turquoise for coal, a muted teal for the other
+     thermal plants, the darker blue for nuclear and hydro, the light blue for wind and sun.
+     Checked pair by pair for colour-vision deficiency and for plain difference on each surface;
+     the symbols and the names carry the kind as well, so colour is never alone. */
+  --fam-coal: #05a37f;
+  --fam-thermal: #346a66;
+  --fam-firm: #1c48c0;
+  --fam-weather: #4aa8ea;
+  --fam-ink: #04201b;
+  /* The panel: one and a half times its former 460 px, but never more than half the window. */
+  --side-w: min(690px, 50vw);
 }
 html.dark-mode {
   --text-secondary: rgba(230, 230, 230, 0.66);
@@ -31,6 +42,10 @@ html.dark-mode {
   --c6: #0aac23;
   --warn-bg: #4a3a12;
   --warn-text: #f2d48a;
+  --fam-coal: #10bfa0;
+  --fam-thermal: #2c7f7f;
+  --fam-firm: #3b74e6;
+  --fam-weather: #a8dcff;
 }
 
 h3 {
@@ -226,7 +241,8 @@ p {
 .layout {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 460px);
+  /* The panel's width is the visitor's to set (Splitter); the map always keeps at least 380 px. */
+  grid-template-columns: minmax(0, 1fr) clamp(340px, var(--side-w), calc(100vw - 380px));
   min-height: 0;
 }
 .map-pane {
@@ -240,6 +256,7 @@ p {
   min-width: 0;
 }
 .side {
+  position: relative;
   font-size: 14px;
   line-height: 21px;
   border-left: var(--stroke--hairline) solid var(--hairline);
@@ -262,6 +279,53 @@ p {
 }
 .footer .btn-link {
   font-size: 13px;
+}
+
+/* The edge between map and panel: a 14 px wide handle on the panel's left border. */
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -7px;
+  width: 14px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.splitter::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--ease);
+}
+.splitter-grip {
+  position: sticky;
+  top: calc(50vh - 22px);
+  display: block;
+  width: 6px;
+  height: 44px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: var(--bg-page);
+  border: var(--stroke--hairline) solid var(--dim-grey);
+  transition: border-color var(--ease), background var(--ease);
+}
+.splitter:hover::before,
+.splitter:active::before,
+.splitter:focus-visible::before {
+  opacity: 0.9;
+}
+.splitter:hover .splitter-grip,
+.splitter:active .splitter-grip,
+.splitter:focus-visible .splitter-grip {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 /* ---------- map ---------- */
@@ -504,6 +568,206 @@ html:not(.dark-mode) .zone-ring.hover {
 .pill.warn.flat {
   margin-left: 0;
 }
+/* ---------- producers on the map ---------- */
+.fam-coal { --fam: var(--fam-coal); --ink: var(--fam-ink); }
+.fam-thermal { --fam: var(--fam-thermal); --ink: #fff; }
+.fam-firm { --fam: var(--fam-firm); --ink: #fff; }
+.fam-weather { --fam: var(--fam-weather); --ink: var(--fam-ink); }
+
+.inv {
+  transform: scale(var(--inv, 1));
+}
+/* Each plant moves between its group and its own site when the zoom step changes. */
+.plant {
+  cursor: pointer;
+  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 260ms ease;
+}
+.plant.in {
+  opacity: 0;
+  pointer-events: none;
+}
+.plant-box {
+  fill: var(--fam);
+  stroke: var(--bg-page);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+.plant-glyph .gf {
+  fill: var(--ink);
+}
+.plant-glyph .gs {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plant:hover .plant-box,
+.cluster:hover .cluster-ring {
+  stroke: var(--text-primary);
+}
+.plant-tag rect {
+  fill: var(--bg-page);
+  fill-opacity: 0.86;
+  stroke: var(--hairline);
+}
+.plant-tag text {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+}
+.plant-tag .more {
+  fill: var(--text-secondary);
+  font-weight: 700;
+}
+.plant-more rect {
+  fill: var(--bg-page);
+  stroke: var(--dim-grey);
+}
+.plant-more text {
+  fill: var(--text-primary);
+  text-anchor: middle;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 700;
+}
+.plant.lead {
+  cursor: zoom-in;
+}
+.plant-tag .mw {
+  fill: var(--text-secondary);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.cluster {
+  cursor: zoom-in;
+  animation: cluster-in 260ms ease both;
+}
+@keyframes cluster-in {
+  from { opacity: 0; }
+}
+.cluster-ring {
+  fill: var(--bg-page);
+  fill-opacity: 0.92;
+  stroke: var(--dim-grey);
+}
+.cluster-n {
+  fill: var(--text-primary);
+  text-anchor: middle;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.zl-power {
+  font-size: 9.5px;
+  font-weight: 600;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.zl-power tspan {
+  font-weight: 500;
+  opacity: 0.8;
+}
+.zl-bar {
+  fill: var(--fam);
+  stroke: none;
+}
+.zone-label rect.zl-bar {
+  fill: var(--fam);
+  fill-opacity: 1;
+  stroke: none;
+}
+.plant-tile {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+.tiles {
+  display: inline-flex;
+  gap: 2px;
+  flex: none;
+}
+.layer-key.layer-plants {
+  border-radius: 3px;
+}
+.plants-key {
+  margin-top: 2px;
+}
+
+/* ---------- producers in the panel ---------- */
+.mixbar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.mixbar.large {
+  height: 14px;
+  border-radius: 4px;
+  margin: var(--space--8) 0 var(--space--12);
+}
+.mixbar > span {
+  background: var(--fam);
+  min-width: 3px;
+}
+.mixbar > span:first-child { border-radius: 4px 0 0 4px; }
+.mixbar > span:last-child { border-radius: 0 4px 4px 0; }
+.mixbar > span:only-child { border-radius: 4px; }
+.mix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.mix-table th,
+.mix-table td {
+  padding: 5px 0;
+  border-bottom: var(--stroke--hairline) solid var(--hairline);
+  text-align: right;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mix-table th {
+  display: flex;
+  align-items: center;
+  gap: var(--space--8);
+  text-align: left;
+  white-space: normal;
+}
+.mix-table td {
+  padding-left: var(--space--12);
+}
+.mix-table td:nth-child(3) {
+  font-weight: 700;
+}
+.plant-list {
+  list-style: none;
+  margin: 0 0 var(--space--8);
+  padding: 0;
+}
+.plant-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space--8);
+  padding: 6px 0;
+  border-bottom: var(--stroke--hairline) solid var(--hairline);
+}
+.pl-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.pl-name .muted {
+  font-weight: 400;
+}
+.pl-mw {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .nodata-bg { fill: var(--bg-surface-muted); }
 .nodata-line { stroke: var(--bg-page); stroke-width: 2; }
 .zone-label {
@@ -1094,6 +1358,9 @@ html:not(.dark-mode) .zone-ring.hover {
   .side {
     border-left: 0;
     border-top: var(--stroke--hairline) solid var(--hairline);
+  }
+  .splitter {
+    display: none;
   }
   /* Narrow screens: the legend sits under the map instead of over it. */
   .map-stage {

@@ -6,6 +6,11 @@ and what a household pays, see what the price is made of, and for each zone the 
 outages, reservoir levels and a 16-day weather outlook. The map zooms and pans, and has layers
 for the cross-border interconnectors with their live flow direction, wind and sun.
 
+The larger power plants (100 MW and up) are a layer of their own. Zoomed out they sit in each
+zone's box as installed power and a bar of four colours; zoomed in they move out to their sites
+as small boxes, grouped where they would overlap. The edge between the map and the panel can be
+dragged, or moved with the arrow keys when it has focus.
+
 Repository: `Olisil/powermap`. The header is the shared one of the Nassau apps (`HeaderNav`,
 support panel and their styles are copied from `voyager_earth`). The logo in it is a
 placeholder, a bolt on the signal-green tile plus the name in the heading face; replace
@@ -16,7 +21,7 @@ regenerate the icons in `public/` and `index.html` from it.
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 40 tests on the parsers, the price build-up, flows and the outage logic
+    npm test           # 49 tests on the parsers, the price build-up, flows, outages and the plant layer
 
 Node 22+. The dev server answers `/api/*` with the same code as the production worker.
 
@@ -35,7 +40,7 @@ Workers. Don't set `base` in `vite.config.ts`.
    Outages tab, Finland's prices and the flow arrows then say so and the rest keeps working.
 
 No secrets or environment variables are needed. The version in the footer comes from
-`package.json` (`0.2.0` shows as 0.2).
+`package.json` (`0.3.0` shows as 0.3).
 
 ## Where the numbers come from
 
@@ -78,6 +83,47 @@ it converts the EUR auction price at the ECB rate.
 | DE-LU | SMARD 4169 | aWATTar | 200.34 = 200.34 |
 | FI | Elering | Nord Pool data portal | 224.64 = 224.64 |
 | PL | SMARD 257 | Nord Pool data portal | 366.33 = 366.33 |
+
+## Power plants
+
+`src/data/plants.json` is built by `tools/plants/build.py` from the open table
+[powerplantmatching](https://github.com/PyPSA/powerplantmatching) (`powerplants.csv`, CC BY 4.0,
+commit b56b431 of 11 Dec 2026). That table merges ENTSO-E's unit list for 2025, Global Energy
+Monitor's trackers (2026 editions), the German Marktstammdatenregister, the JRC hydro database,
+Beyond Fossil Fuels and older inventories.
+
+```bash
+git clone --depth 1 https://github.com/PyPSA/powerplantmatching /tmp/ppm
+pip install pandas scipy shapely
+python3 tools/plants/build.py /tmp/ppm/powerplants.csv "b56b431 (2026-12-11)"
+```
+
+What the script does:
+
+- Keeps Sweden, Norway, Denmark, Finland, Germany, Luxembourg and Poland; leaves out batteries and
+  heat storage, and the emergency generator sets that are registered as oil engines.
+- Keeps a plant when it has no closing year (or one after 2026) and it either started by 2025, or
+  is on ENTSO-E's 2025 unit list, or has no start year but is known from an older inventory. The
+  table also holds plants under construction, which this leaves out.
+- Joins units of one kind that stand within a few hundred metres into one site (Forsmark 1 to 3
+  become Forsmark). Where a tracker lists a plant a second time without a register match, the
+  duplicate is dropped.
+- German wind and solar are registered unit by unit. Offshore turbines are added up by park name,
+  onshore turbines and solar panels by distance (0.9 km and 0.6 km to the nearest neighbour).
+- Shows sites of 100 MW and up, puts each in a bidding zone with the map's own zone shapes, and
+  gives the Nordic, German and Polish names their letters back (`names.json`).
+- Applies `corrections.json`: every entry names its source.
+
+The table's closing years are wrong for some multi-unit coal plants (Opole, Turów and Połaniec
+are marked closed; several German lignite sites still count closed blocks). Nuclear and coal were
+therefore checked one site at a time and corrected where a source was found; gas, oil and biomass
+are as the table has them. Capacities are mostly gross. This is the least certain data in the
+app: it is a picture of what is installed, as of the end of 2025.
+
+Colours (`--fam-*` in `styles.css`): turquoise for coal, a muted teal for other thermal plants,
+the darker blue for nuclear and hydro, the light blue for wind and sun. Each pair was checked for
+colour-vision deficiency and for plain difference on both page surfaces; the muted teal and the
+spread in lightness are by choice. The symbol in each box and the names carry the kind as well.
 
 ## What a household pays
 
@@ -123,12 +169,20 @@ both are fields the visitor can overwrite, stored in their browser.
   as "700+"), so one zone's price spike does not flatten the others.
 - Flows always show the present, whatever time the slider is on; the wind and sun layers follow
   the slider.
+- The plant layer shows installed capacity, not output. Measured output per plant, and outages
+  marked on the plants, would need ENTSO-E's API.
+- A plant close to a zone border can land in the neighbouring zone, because the map's zone shapes
+  are simplified.
 - The worker keeps each answer in memory for ten minutes, so UMM is asked about once per zone in that time.
 
 ## Code map
 
 - `src/data/zones.ts`, `src/data/tariffs.ts`, `src/data/zones.geo.json`: zones, rates, map
 - `src/data/links.ts`: the interconnectors; `src/lib/flows.ts`: their live flows
+- `src/data/plants.json`, `tools/plants/`: the power plants and the script that builds them
+- `src/lib/plants.ts`: families, zone totals and what is drawn at each zoom step;
+  `src/components/PlantLayer.tsx`, `Producers.tsx`: the map layer and the panel tab
+- `src/components/Splitter.tsx`: the draggable edge between map and panel
 - `src/lib/geo.ts`: projection, link routes and the weather grid
 - `src/lib/prices.ts`: the three price sources; `src/lib/fx.ts`: exchange rates
 - `src/lib/consumer.ts`: price build-up; `src/lib/model.ts`: what each view shows

@@ -1,6 +1,7 @@
 import { select } from "d3-selection";
+import "d3-transition";
 import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ZONE_BY_ID, type Currency, type ZoneId } from "../data/zones";
 import type { Flow } from "../lib/flows";
 import { fmtNum, fmtPrice, unitLabel } from "../lib/format";
@@ -8,8 +9,10 @@ import { GRID, LINK_SHAPES, MAP_H, MAP_W, SHAPES } from "../lib/geo";
 import { useTip, type Loadable } from "../lib/hooks";
 import { tr, type Key, type Lang } from "../lib/i18n";
 import type { FlowResult, WeatherGrid } from "../lib/outlook";
+import { FAMILIES, PLANT_META, stepOf, ZONE_MIX, ZOOM_STEPS, type Cluster, type Family, type Kind, type Plant } from "../lib/plants";
 import { colorOf, type Scale } from "../lib/scale";
 import { clock } from "../lib/time";
+import { fmtPower, PlantLayer, PlantTile } from "./PlantLayer";
 import { Tip } from "./Tip";
 
 export interface ZoneValue {
@@ -18,11 +21,13 @@ export interface ZoneValue {
   spot: number;
 }
 export interface MapLayers {
+  plants: boolean;
   links: boolean;
   wind: boolean;
   sun: boolean;
 }
-export const LAYER_KEYS: (keyof MapLayers)[] = ["links", "wind", "sun"];
+export const LAYER_KEYS: (keyof MapLayers)[] = ["plants", "links", "wind", "sun"];
+const LEGEND_TILES: [Family, Kind[]][] = [["coal", ["coal"]], ["thermal", ["gas", "bio"]], ["firm", ["nuclear", "hydro"]], ["weather", ["wind", "sun"]]];
 
 interface Props {
   values: Partial<Record<ZoneId, ZoneValue | null>>;
@@ -43,6 +48,7 @@ interface Props {
   hours: [number, number];
   /** The price legend, kept in place while the map moves. */
   legend: ReactNode;
+  onPlant: (p: Plant) => void;
 }
 
 const MAX_ZOOM = 8;
@@ -69,7 +75,7 @@ function gridAt(g: WeatherGrid, i: number, [from, to]: [number, number]) {
 }
 
 export function MapView(props: Props) {
-  const { values, scale, dark, selected, onSelect, lang, currency, when, loading, spotOnly, layers, onLayers, flows, grid, hours, legend } = props;
+  const { values, scale, dark, selected, onSelect, lang, currency, when, loading, spotOnly, layers, onLayers, flows, grid, hours, legend, onPlant } = props;
   const { tip, show, hide } = useTip();
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
@@ -102,8 +108,25 @@ export function MapView(props: Props) {
     };
   }, [hide]);
 
-  const zoomBy = (f: number) => svgRef.current && zoomRef.current && select(svgRef.current).call(zoomRef.current.scaleBy, f);
-  const reset = () => svgRef.current && zoomRef.current && select(svgRef.current).call(zoomRef.current.transform, zoomIdentity);
+  const glide = () => select(svgRef.current!).transition().duration(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320);
+  const zoomBy = (f: number) => svgRef.current && zoomRef.current && glide().call(zoomRef.current.scaleBy, f);
+  const reset = () => svgRef.current && zoomRef.current && glide().call(zoomRef.current.transform, zoomIdentity);
+  // A group of plants opens when the map is zoomed to the next step, centred on the group.
+  const openCluster = useCallback((c: Cluster) => {
+    if (!svgRef.current || !zoomRef.current) return;
+    const next = ZOOM_STEPS.find((s) => s > kRef.current * 1.02) ?? MAX_ZOOM;
+    const k = Math.min(MAX_ZOOM, next * 1.04);
+    glide().call(zoomRef.current.transform, zoomIdentity.translate(MAP_W / 2 - c.lead.x * k, MAP_H / 2 - c.lead.y * k).scale(k));
+  }, []);
+  const step = layers.plants ? stepOf(t.k) : null;
+  // On a phone the whole map is a few hundred pixels wide: the zone boxes then carry the bar without the figure.
+  const [small, setSmall] = useState(() => matchMedia("(max-width: 900px)").matches);
+  useEffect(() => {
+    const mq = matchMedia("(max-width: 900px)");
+    const on = () => setSmall(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   const flowById = useMemo(() => {
     const m = new Map<string, Flow>();
@@ -123,6 +146,11 @@ export function MapView(props: Props) {
       : [loading ? tr(lang, "loading") : tr(lang, "notPublished")];
     if (v && !spotOnly) lines.push([tr(lang, "spotOnly"), `${fmtPrice(v.spot, lang)} ${unitLabel(currency)}`]);
     lines.push(when);
+    const mix = ZONE_MIX[id];
+    if (layers.plants && mix.count) {
+      lines.push([`${tr(lang, "prTitle")} (${fmtNum(mix.count, lang)})`, fmtPower(mix.total, lang)]);
+      for (const f of FAMILIES) if (mix.by[f].n) lines.push([tr(lang, `fam_${f}` as Key), fmtPower(mix.by[f].mw, lang)]);
+    }
     return lines;
   };
 
@@ -140,7 +168,7 @@ export function MapView(props: Props) {
           {hovered ? <clipPath id="clip-hover"><path d={hovered.d} /></clipPath> : null}
           {chosen ? <clipPath id="clip-selected"><path d={chosen.d} /></clipPath> : null}
         </defs>
-        <g transform={`translate(${t.x},${t.y}) scale(${t.k})`}>
+        <g transform={`translate(${t.x},${t.y}) scale(${t.k})`} style={{ "--inv": inv } as CSSProperties}>
           {SHAPES.map((s) => {
             const v = values[s.id];
             const z = ZONE_BY_ID[s.id];
@@ -255,15 +283,33 @@ export function MapView(props: Props) {
               })
             : null}
 
+          {step != null ? <PlantLayer step={step} lang={lang} show={show} hide={hide} onPlant={onPlant} onCluster={openCluster} /> : null}
+
           {SHAPES.map((s) => {
             const v = values[s.id];
             const text = v ? fmtPrice(v.value, lang) : "–";
-            const w = Math.max(38, 12 + Math.max(s.id.length, text.length) * 7.2);
+            // Zoomed out, the zone's plants sit in its box: installed power and a bar of the four colours.
+            const mix = step === -1 && ZONE_MIX[s.id].count ? ZONE_MIX[s.id] : null;
+            const power = mix ? `${fmtNum(mix.total / 1000, lang, mix.total >= 9950 ? 0 : 1)}` : "";
+            const w = Math.max(mix ? 44 : 38, 12 + Math.max(s.id.length, text.length) * 7.2);
+            let x = -w / 2 + 4;
             return (
               <g key={s.id} className={`zone-label${selected === s.id ? " selected" : ""}`} transform={`translate(${s.label[0]},${s.label[1]}) scale(${inv})`} aria-hidden>
-                <rect x={-w / 2} y={-17} width={w} height={34} rx={4} />
+                <rect x={-w / 2} y={-17} width={w} height={mix ? (small ? 40 : 48) : 34} rx={4} />
                 <text className="zl-code" y={-4}>{s.id}</text>
                 <text className="zl-value" y={11}>{text}</text>
+                {mix ? (
+                  <>
+                    {small ? null : <text className="zl-power" y={21.5}>{power} <tspan>GW</tspan></text>}
+                    {FAMILIES.filter((f) => mix.by[f].mw > 0).map((f, _i, all) => {
+                      const full = w - 8 - (all.length - 1) * 1.5;
+                      const bw = Math.max(1.5, (full * mix.by[f].mw) / mix.total);
+                      const el = <rect key={f} className={`zl-bar fam-${f}`} x={x} y={small ? 16.6 : 24.8} width={bw} height={3.4} rx={1} />;
+                      x += bw + 1.5;
+                      return el;
+                    })}
+                  </>
+                ) : null}
               </g>
             );
           })}
@@ -290,6 +336,17 @@ export function MapView(props: Props) {
 
       <div className="map-legend">
         {legend}
+        {layers.plants ? (
+          <div className="legend-lines plants-key">
+            {LEGEND_TILES.map(([f, kinds]) => (
+              <div className="legend-line" key={f}>
+                <span className="tiles">{kinds.map((k) => <PlantTile key={k} kind={k} family={f} size={14} />)}</span>
+                {tr(lang, `fam_${f}` as Key)}
+              </div>
+            ))}
+            <div className="legend-line muted">{fmtNum(PLANT_META.minMW, lang)} MW {tr(lang, "prAndUp")}{step === -1 ? ` · ${tr(lang, "plZoomIn")}` : ""}</div>
+          </div>
+        ) : null}
         {layers.links || layers.wind || layers.sun ? (
           <div className="legend-lines">
             {layers.links ? (
